@@ -90,6 +90,10 @@ class Server : public android::net::wifi::BnWificond {
   void BroadcastSoftApClientConnectStatus(
       const std::vector<uint8_t>& mac_addr, bool connect_status);
 
+  android::binder::Status setHostapdParam(
+      const std::vector<uint8_t>& cmd,
+      bool* out_success) override;
+
  private:
   // Request interface information from kernel and setup local interface object.
   // This assumes that interface should be in STATION mode. Even if we setup
