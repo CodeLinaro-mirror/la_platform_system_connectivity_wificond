@@ -65,5 +65,8 @@ interface IWifiScannerImpl {
   // Returns false on failure or there is no existing scheduled scan.
   boolean stopPnoScan();
 
+  // Abort ongoing scan.
+  void abortScan();
+
   // TODO(nywang) add more interfaces.
 }
