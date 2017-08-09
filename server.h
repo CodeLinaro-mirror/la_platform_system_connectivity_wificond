@@ -76,6 +76,8 @@ class Server : public android::net::wifi::BnWificond {
           created_interface) override;
 
   android::binder::Status tearDownInterfaces() override;
+  android::binder::Status tearDownApInterfaces() override;
+  android::binder::Status tearDownStaInterfaces() override;
 
   android::binder::Status GetClientInterfaces(
       std::vector<android::sp<android::IBinder>>* out_client_ifs) override;
@@ -90,13 +92,17 @@ class Server : public android::net::wifi::BnWificond {
   void BroadcastSoftApClientConnectStatus(
       const std::vector<uint8_t>& mac_addr, bool connect_status);
 
+  android::binder::Status setHostapdParam(
+      const std::vector<uint8_t>& cmd,
+      bool* out_success) override;
+
  private:
   // Request interface information from kernel and setup local interface object.
   // This assumes that interface should be in STATION mode. Even if we setup
   // interface on behalf of createApInterace(), it is Hostapd that configure
   // the interface to Ap mode later.
   // Returns true on success, false otherwise.
-  bool SetupInterface(InterfaceInfo* interface);
+  bool SetupInterface(InterfaceInfo* interface, NetlinkUtils::InterfaceMode mode);
   bool RefreshWiphyIndex();
   void LogSupportedBands();
   void OnRegDomainChanged(std::string& country_code);
@@ -110,6 +116,7 @@ class Server : public android::net::wifi::BnWificond {
       android::sp<android::net::wifi::IApInterface> network_interface);
   void MarkDownAllInterfaces();
 
+  const std::string base_ifname_;
   const std::unique_ptr<wifi_system::InterfaceTool> if_tool_;
   const std::unique_ptr<wifi_system::SupplicantManager> supplicant_manager_;
   const std::unique_ptr<wifi_system::HostapdManager> hostapd_manager_;
@@ -126,6 +133,7 @@ class Server : public android::net::wifi::BnWificond {
 
   // Cached interface list from kernel.
   std::vector<InterfaceInfo> interfaces_;
+  bool new_sap_interface;
 
   DISALLOW_COPY_AND_ASSIGN(Server);
 };
