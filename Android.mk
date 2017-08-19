@@ -43,7 +43,8 @@ LOCAL_SHARED_LIBRARIES := \
     libminijail \
     libutils \
     libwifi-system \
-    libwifi-system-iface
+    libwifi-system-iface\
+    libqsap_sdk
 LOCAL_STATIC_LIBRARIES := \
     libwificond
 include $(BUILD_EXECUTABLE)
@@ -55,6 +56,9 @@ include $(CLEAR_VARS)
 LOCAL_MODULE := libwificond
 LOCAL_CPPFLAGS := $(wificond_cpp_flags)
 LOCAL_C_INCLUDES := $(wificond_includes)
+ifeq ($(BOARD_HAS_QCOM_WLAN), true)
+  LOCAL_C_INCLUDES += $(TARGET_OUT_HEADERS)/sdk/softap/include
+endif
 LOCAL_SRC_FILES := \
     ap_interface_binder.cpp \
     ap_interface_impl.cpp \
@@ -66,6 +70,7 @@ LOCAL_SRC_FILES := \
     rtt/rtt_controller_impl.cpp \
     scanning/channel_settings.cpp \
     scanning/hidden_network.cpp \
+    scanning/offload_scan_callback_interface_impl.cpp \
     scanning/pno_network.cpp \
     scanning/pno_settings.cpp \
     scanning/scan_result.cpp \
@@ -86,7 +91,10 @@ LOCAL_SHARED_LIBRARIES := \
     libhwbinder \
     libhidltransport \
     libwifi-system \
-    libwifi-system-iface
+    libwifi-system-iface \
+    libwifi-system \
+    libnl \
+    libqsap_sdk
 LOCAL_WHOLE_STATIC_LIBRARIES := \
     libwificond_ipc \
     libwificond_nl
@@ -140,6 +148,24 @@ LOCAL_SHARED_LIBRARIES := \
 include $(BUILD_STATIC_LIBRARY)
 
 ###
+### wificond IPC interface shared library
+###
+include $(CLEAR_VARS)
+LOCAL_MODULE := libwificond_ipc
+LOCAL_C_INCLUDES := $(wificond_includes)
+LOCAL_CPPFLAGS := $(wificond_cpp_flags)
+LOCAL_SRC_FILES := \
+    logging_utils.cpp
+LOCAL_SHARED_LIBRARIES := \
+    libbase \
+    libbinder \
+    libutils \
+    libcutils
+LOCAL_WHOLE_STATIC_LIBRARIES := \
+    libwificond_ipc
+include $(BUILD_SHARED_LIBRARY)
+
+###
 ### test util library
 ###
 include $(CLEAR_VARS)
@@ -175,6 +201,7 @@ LOCAL_SRC_FILES := \
     tests/mock_netlink_utils.cpp \
     tests/mock_offload.cpp \
     tests/mock_offload_callback_handlers.cpp \
+    tests/mock_offload_scan_callback_interface.cpp \
     tests/mock_offload_service_utils.cpp \
     tests/mock_scan_utils.cpp \
     tests/netlink_manager_unittest.cpp \
@@ -209,7 +236,8 @@ LOCAL_SHARED_LIBRARIES := \
     liblog \
     libutils \
     libwifi-system \
-    libwifi-system-iface
+    libwifi-system-iface\
+    libqsap_sdk
 include $(BUILD_NATIVE_TEST)
 
 ###

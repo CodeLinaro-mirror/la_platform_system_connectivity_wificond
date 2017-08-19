@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 #include "wificond/scanning/offload/offload_service_utils.h"
+
+#include <android-base/logging.h>
+
 #include "wificond/scanning/offload/offload_scan_manager.h"
 
 using ::android::hardware::wifi::offload::V1_0::IOffload;
@@ -22,7 +25,7 @@ namespace android {
 namespace wificond {
 
 android::sp<IOffload> OffloadServiceUtils::GetOffloadService() {
-  return IOffload::getService();
+  return IOffload::tryGetService();
 }
 
 android::sp<OffloadCallback> OffloadServiceUtils::GetOffloadCallback(
@@ -33,6 +36,15 @@ android::sp<OffloadCallback> OffloadServiceUtils::GetOffloadCallback(
 OffloadDeathRecipient* OffloadServiceUtils::GetOffloadDeathRecipient(
     OffloadDeathRecipientHandler handler) {
   return new OffloadDeathRecipient(handler);
+}
+
+bool OffloadServiceUtils::IsOffloadScanSupported() const {
+  bool result = false;
+#ifdef WIFI_OFFLOAD_SCANS
+  LOG(VERBOSE) << "Offload HAL supported";
+  result = true;
+#endif
+  return result;
 }
 
 OffloadDeathRecipient::OffloadDeathRecipient(
