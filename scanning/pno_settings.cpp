@@ -30,6 +30,9 @@ namespace wificond {
 
 status_t PnoSettings::writeToParcel(::android::Parcel* parcel) const {
   RETURN_IF_FAILED(parcel->writeInt32(interval_ms_));
+  RETURN_IF_FAILED(parcel->writeInt32(plan1_interval_sec_));
+  RETURN_IF_FAILED(parcel->writeInt32(plan1_iterations_));
+  RETURN_IF_FAILED(parcel->writeInt32(plan2_interval_sec_));
   RETURN_IF_FAILED(parcel->writeInt32(min_2g_rssi_));
   RETURN_IF_FAILED(parcel->writeInt32(min_5g_rssi_));
   RETURN_IF_FAILED(parcel->writeInt32(pno_networks_.size()));
@@ -44,6 +47,9 @@ status_t PnoSettings::writeToParcel(::android::Parcel* parcel) const {
 
 status_t PnoSettings::readFromParcel(const ::android::Parcel* parcel) {
   RETURN_IF_FAILED(parcel->readInt32(&interval_ms_));
+  RETURN_IF_FAILED(parcel->readInt32(&plan1_interval_sec_));
+  RETURN_IF_FAILED(parcel->readInt32(&plan1_iterations_));
+  RETURN_IF_FAILED(parcel->readInt32(&plan2_interval_sec_));
   RETURN_IF_FAILED(parcel->readInt32(&min_2g_rssi_));
   RETURN_IF_FAILED(parcel->readInt32(&min_5g_rssi_));
   int32_t num_pno_networks = 0;
