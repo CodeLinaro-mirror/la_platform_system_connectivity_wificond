@@ -319,6 +319,9 @@ bool ScanUtils::AbortScan(uint32_t interface_index) {
 bool ScanUtils::StartScheduledScan(
     uint32_t interface_index,
     uint32_t interval_ms,
+    uint32_t plan1_interval_sec,
+    uint32_t plan1_iterations,
+    uint32_t plan2_interval_sec,
     int32_t rssi_threshold,
     bool request_random_mac,
     const std::vector<std::vector<uint8_t>>& scan_ssids,
@@ -364,9 +367,25 @@ bool ScanUtils::StartScheduledScan(
   if (!freqs.empty()) {
     start_sched_scan.AddAttribute(freqs_attr);
   }
-  start_sched_scan.AddAttribute(
+    start_sched_scan.AddAttribute(scan_match_attr);
+  if (plan1_interval_sec && plan1_iterations && plan2_interval_sec) {
+    NL80211NestedAttr sched_scan_plans(NL80211_ATTR_SCHED_SCAN_PLANS);
+    for (size_t i = 0; i < 2 ; i++ ) {
+      NL80211NestedAttr scan_plan(i);
+      if ( i == 0) {
+        scan_plan.AddAttribute(NL80211Attr<uint32_t>(NL80211_SCHED_SCAN_PLAN_INTERVAL, plan1_interval_sec));
+        scan_plan.AddAttribute(NL80211Attr<uint32_t>(NL80211_SCHED_SCAN_PLAN_ITERATIONS, plan1_iterations));
+      } else {
+        scan_plan.AddAttribute(NL80211Attr<uint32_t>(NL80211_SCHED_SCAN_PLAN_INTERVAL, plan2_interval_sec));
+      }
+      sched_scan_plans.AddAttribute(scan_plan);
+   }
+    start_sched_scan.AddAttribute(sched_scan_plans);
+  } else {
+    start_sched_scan.AddAttribute(
       NL80211Attr<uint32_t>(NL80211_ATTR_SCHED_SCAN_INTERVAL, interval_ms));
-  start_sched_scan.AddAttribute(scan_match_attr);
+  }
+
   if (request_random_mac) {
     start_sched_scan.AddAttribute(
         NL80211Attr<uint32_t>(NL80211_ATTR_SCAN_FLAGS,
