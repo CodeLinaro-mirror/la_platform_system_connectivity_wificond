@@ -34,6 +34,9 @@ class PnoSettings : public ::android::Parcelable {
  public:
   PnoSettings()
       : interval_ms_(0),
+        plan1_interval_sec_(0),
+        plan1_iterations_(0),
+        plan2_interval_sec_(0),
         min_2g_rssi_(0),
         min_5g_rssi_(0) {}
   bool operator==(const PnoSettings& rhs) const {
@@ -45,6 +48,9 @@ class PnoSettings : public ::android::Parcelable {
   ::android::status_t readFromParcel(const ::android::Parcel* parcel) override;
 
   int32_t interval_ms_;
+  int32_t plan1_interval_sec_;
+  int32_t plan1_iterations_;
+  int32_t plan2_interval_sec_;
   int32_t min_2g_rssi_;
   int32_t min_5g_rssi_;
   std::vector<PnoNetwork> pno_networks_;

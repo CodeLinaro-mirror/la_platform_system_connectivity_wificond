@@ -95,6 +95,9 @@ class ScanUtils {
   virtual bool StartScheduledScan(
       uint32_t interface_index,
       uint32_t interval_ms,
+      uint32_t plan1_interval_sec,
+      uint32_t plan1_Iterations,
+      uint32_t plan2_interval_sec,
       int32_t rssi_threshold,
       bool request_random_mac,
       const std::vector<std::vector<uint8_t>>& scan_ssids,
