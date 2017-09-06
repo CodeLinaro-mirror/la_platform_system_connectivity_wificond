@@ -14,18 +14,31 @@
  * limitations under the License.
  */
 
-#include "wificond/rtt/rtt_controller_binder.h"
+#ifndef WIFICOND_TESTS_MOCK_OFFLOAD_SCAN_CALLBACK_INTERFACE_IMPL_H__
+#define WIFICOND_TESTS_MOCK_OFFLOAD_SCAN_CALLBACK_INTERFACE_IMPL_H__
 
-#include "wificond/rtt/rtt_controller_impl.h"
+#include <gmock/gmock.h>
+#include <gtest/gtest.h>
+
+#include "wificond/scanning/offload_scan_callback_interface_impl.h"
 
 namespace android {
 namespace wificond {
 
-RttControllerBinder::RttControllerBinder(RttControllerImpl* impl) : impl_{impl} {
-}
+class ScannerImpl;
 
-RttControllerBinder::~RttControllerBinder() {
-}
+class MockOffloadScanCallbackInterfaceImpl
+    : public OffloadScanCallbackInterfaceImpl {
+ public:
+  MockOffloadScanCallbackInterfaceImpl(ScannerImpl*);
+  ~MockOffloadScanCallbackInterfaceImpl() override = default;
+
+  MOCK_METHOD0(OnOffloadScanResult, void());
+  MOCK_METHOD1(OnOffloadError,
+               void(OffloadScanCallbackInterface::AsyncErrorReason));
+};
 
 }  // namespace wificond
 }  // namespace android
+
+#endif  // WIFICOND_TESTS_MOCK_OFFLOAD_SCAN_CALLBACK_INTERFACE_IMPL_H__

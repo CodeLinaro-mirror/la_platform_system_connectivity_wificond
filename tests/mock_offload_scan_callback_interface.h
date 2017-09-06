@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-#ifndef WIFICOND_TESTS_MOCK_OFFLOAD_CALLBACK_HANDLERS_H_
-#define WIFICOND_TESTS_MOCK_OFFLOAD_CALLBACK_HANDLERS_H_
+#ifndef WIFICOND_TESTS_MOCK_OFFLOAD_SCAN_CALLBACK_INTERFACE_H_
+#define WIFICOND_TESTS_MOCK_OFFLOAD_SCAN_CALLBACK_INTERFACE_H_
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -38,4 +38,4 @@ class MockOffloadScanCallbackInterface : public OffloadScanCallbackInterface {
 }  // namespace wificond
 }  // namespace android
 
-#endif  // WIFICOND_TESTS_MOCK_OFFLOAD_CALLBACK_HANDLERS_H_
+#endif  // WIFICOND_TESTS_MOCK_OFFLOAD_SCAN_CALLBACK_INTERFACE_H_
