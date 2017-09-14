@@ -247,6 +247,9 @@ Status ScannerImpl::startPnoScan(const PnoSettings& pno_settings,
 
   if (!scan_utils_->StartScheduledScan(interface_index_,
                                        pno_settings.interval_ms_,
+                                       pno_settings.plan1_interval_sec_,
+                                       pno_settings.plan1_iterations_,
+                                       pno_settings.plan2_interval_sec_,
                                        // TODO: honor both rssi thresholds.
                                        pno_settings.min_5g_rssi_,
                                        request_random_mac,
