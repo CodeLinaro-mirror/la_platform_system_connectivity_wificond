@@ -13,7 +13,7 @@
 # limitations under the License.
 
 LOCAL_PATH := $(call my-dir)
-wificond_cpp_flags := -Wall -Werror -Wno-unused-parameter
+wificond_cpp_flags := -Wall -Werror -Wno-unused-parameter -DCONFIG_WIFI_GBK
 wificond_parent_dir := $(LOCAL_PATH)/../
 wificond_includes := \
     $(wificond_parent_dir)
@@ -37,9 +37,12 @@ LOCAL_SHARED_LIBRARIES := \
     libcutils \
     libminijail \
     libutils \
+    liblog \
+    libicuuc \
     libwifi-system \
     libqsap_sdk
 LOCAL_STATIC_LIBRARIES := \
+    libicuandroid_utils \
     libwificond
 include $(BUILD_EXECUTABLE)
 
@@ -70,11 +73,13 @@ LOCAL_SRC_FILES := \
     scanning/scan_result.cpp \
     scanning/single_scan_settings.cpp \
     scanning/scan_utils.cpp \
+    scanning/wifi_gbk2utf.cpp \
     scanning/scanner_impl.cpp \
     server.cpp
 LOCAL_SHARED_LIBRARIES := \
     libbase \
     libutils \
+    libicuuc \
     libwifi-system \
     libnl \
     libqsap_sdk
@@ -200,6 +205,7 @@ LOCAL_SHARED_LIBRARIES := \
     libbinder \
     liblog \
     libutils \
+    libicuuc \
     libwifi-system \
     libqsap_sdk
 include $(BUILD_NATIVE_TEST)
