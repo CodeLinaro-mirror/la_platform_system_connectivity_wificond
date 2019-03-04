@@ -32,6 +32,8 @@
 #include "net/nl80211_attribute.h"
 #include "net/nl80211_packet.h"
 
+#define BIT(nr) (1 << (nr))
+
 using android::base::unique_fd;
 using std::placeholders::_1;
 using std::string;
@@ -534,7 +536,8 @@ void NetlinkManager::BroadcastHandler(unique_ptr<const NL80211Packet> packet) {
 }
 
 void NetlinkManager::OnReceiveVendorCmd(unique_ptr<const NL80211Packet> packet) {
-  uint32_t if_index, vendor_id, subcmd, sta_flags = 0;
+  uint32_t if_index, vendor_id, subcmd;
+  struct nl80211_sta_flag_update sta_flags;
 
   if (!packet->GetAttributeValue(NL80211_ATTR_VENDOR_ID, &vendor_id)) {
     LOG(ERROR) << "Failed to get vendor id from vendor notification";
@@ -565,16 +568,17 @@ void NetlinkManager::OnReceiveVendorCmd(unique_ptr<const NL80211Packet> packet) 
           return;
     }
 
-    // Check for Authorize flag
-    if (sta_flags & (1 << NL80211_STA_FLAG_AUTHORIZED)) {
+    if (sta_flags.mask & BIT(NL80211_STA_FLAG_AUTHORIZED)) {
       vector<uint8_t> sta_mac;
-      if (!vendor_data.GetAttributeValue(QCA_WLAN_VENDOR_ATTR_LINK_PROPERTIES_STA_MAC, &sta_mac)) {
+      if (sta_flags.set) {
+        if (!vendor_data.GetAttributeValue(QCA_WLAN_VENDOR_ATTR_LINK_PROPERTIES_MAC_ADDR, &sta_mac)) {
           LOG(ERROR) << "Failed to get vendor sta_mac";
           return;
-      }
-      const auto handler = on_station_event_handler_.find(if_index);
-      if (handler != on_station_event_handler_.end()) {
-        handler->second(NEW_STATION, sta_mac);
+        }
+        const auto handler = on_station_event_handler_.find(if_index);
+        if (handler != on_station_event_handler_.end()) {
+          handler->second(NEW_STATION, sta_mac);
+        }
       }
     }
   }
