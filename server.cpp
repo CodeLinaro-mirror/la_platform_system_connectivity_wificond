@@ -98,6 +98,7 @@ Status Server::createApInterface(const std::string& iface_name,
   unique_ptr<ApInterfaceImpl> ap_interface(new ApInterfaceImpl(
       interface.name,
       interface.index,
+      interface.is_bridge,
       netlink_utils_,
       if_tool_.get()));
   *created_interface = ap_interface->GetBinder();
@@ -318,6 +319,19 @@ bool Server::SetupInterface(const std::string& iface_name,
     if (iface.name == iface_name) {
       *interface = iface;
       return true;
+    }
+  }
+
+  br_interfaces_.clear();
+  if (!netlink_utils_->GetBridges(&br_interfaces_)) {
+    LOG(ERROR) << "Failed to get bridge interfaces info from kernel";
+    return false;
+  }
+
+  for (const auto& iface : br_interfaces_) {
+    if (iface.name == iface_name) {
+       *interface = iface;
+       return true;
     }
   }
 

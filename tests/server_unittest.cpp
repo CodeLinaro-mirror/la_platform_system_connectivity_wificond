@@ -100,17 +100,17 @@ class ServerTest : public ::testing::Test {
       InterfaceInfo(
           kFakeInterfaceIndex,
           std::string(kFakeInterfaceName),
-          std::array<uint8_t, ETH_ALEN>(kFakeInterfaceMacAddress)),
+          std::array<uint8_t, ETH_ALEN>(kFakeInterfaceMacAddress), false),
       // AP Interface
       InterfaceInfo(
           kFakeInterfaceIndex1,
           std::string(kFakeInterfaceName1),
-          std::array<uint8_t, ETH_ALEN>(kFakeInterfaceMacAddress1)),
+          std::array<uint8_t, ETH_ALEN>(kFakeInterfaceMacAddress1), false),
       // p2p interface
       InterfaceInfo(
           kFakeInterfaceIndexP2p,
           std::string(kFakeInterfaceNameP2p),
-          std::array<uint8_t, ETH_ALEN>(kFakeInterfaceMacAddressP2p))
+          std::array<uint8_t, ETH_ALEN>(kFakeInterfaceMacAddressP2p), false)
   };
 
   Server server_{unique_ptr<InterfaceTool>(if_tool_),

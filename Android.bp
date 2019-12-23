@@ -43,7 +43,7 @@ cc_binary {
         "libutils",
         "libwifi-system-iface",
     ],
-    static_libs: ["libwificond"],
+    static_libs: ["libwificond", "libwifi-system-bridge"],
 }
 
 //
@@ -88,6 +88,7 @@ cc_library_static {
         "libwificond_ipc",
         "libwificond_nl",
         "libwificond_event_loop",
+        "libwifi-system-bridge",
     ],
 }
 
@@ -105,7 +106,7 @@ cc_library_static {
         "net/nl80211_packet.cpp",
     ],
     shared_libs: ["libbase"],
-
+    static_libs: ["libwifi-system-bridge"],
 }
 
 //
@@ -219,6 +220,7 @@ cc_test {
         "libwifi-system-iface-test",
         "libwificond",
         "libwificond_nl",
+        "libwifi-system-bridge",
     ],
     shared_libs: [
         "android.hardware.wifi.offload@1.0",
