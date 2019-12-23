@@ -103,6 +103,9 @@ NetlinkUtils::NetlinkUtils(NetlinkManager* netlink_manager)
   uint32_t protocol_features = 0;
   supports_split_wiphy_dump_ = GetProtocolFeatures(&protocol_features) &&
       (protocol_features & NL80211_PROTOCOL_FEATURE_SPLIT_WIPHY_DUMP);
+
+  bridge_tool_ = std::make_shared<android::wifi_system::BridgeTool>();
+  LOG(INFO) << "bridge_tool_ initialized";
 }
 
 NetlinkUtils::~NetlinkUtils() {}
@@ -222,11 +225,47 @@ bool NetlinkUtils::GetInterfaces(uint32_t wiphy_index,
       continue;
     }
 
-    interface_info->emplace_back(if_index, if_name, if_mac_addr);
+    interface_info->emplace_back(if_index, if_name, if_mac_addr, false);
   }
 
   return true;
 }
+
+bool NetlinkUtils::GetBridges(vector<InterfaceInfo>* interface_info) {
+  std::vector<std::string> bridges;
+
+  if (!bridge_tool_->GetBridges(&bridges) < 0) {
+    return false;
+  }
+
+  for (const auto& iface : bridges) {
+    unsigned int index = if_nametoindex(iface.c_str());
+    array<uint8_t, ETH_ALEN> if_mac_addr; //TODO: not interested.
+
+    interface_info->emplace_back(index, iface, if_mac_addr, true);
+  }
+  return true;
+}
+
+
+bool NetlinkUtils::GetInterfacesInBridge(std::string br_name,
+                                     vector<InterfaceInfo>* interface_info) {
+  std::vector<std::string> interfaces;
+
+  if (!bridge_tool_->GetInterfacesInBridge(br_name, &interfaces)) {
+    return false;
+  }
+
+  for (const auto& iface : interfaces) {
+    unsigned int index = if_nametoindex(iface.c_str());
+    array<uint8_t, ETH_ALEN> if_mac_addr; //TODO: not interested.
+
+    interface_info->emplace_back(index, iface, if_mac_addr, false);
+  }
+
+  return true;
+}
+
 
 bool NetlinkUtils::SetInterfaceMode(uint32_t interface_index,
                                     InterfaceMode mode) {
