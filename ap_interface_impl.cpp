@@ -23,6 +23,7 @@
 #include "wificond/ap_interface_binder.h"
 #include "wificond/logging_utils.h"
 
+#include <net/if.h>
 using android::net::wifi::nl80211::IApInterface;
 using android::wifi_system::InterfaceTool;
 using android::net::wifi::nl80211::NativeWifiClient;
@@ -39,26 +40,45 @@ namespace wificond {
 
 ApInterfaceImpl::ApInterfaceImpl(const string& interface_name,
                                  uint32_t interface_index,
+                                 bool is_bridge,
                                  NetlinkUtils* netlink_utils,
                                  InterfaceTool* if_tool)
     : interface_name_(interface_name),
       interface_index_(interface_index),
+      is_bridge_(is_bridge),
       netlink_utils_(netlink_utils),
       if_tool_(if_tool),
       binder_(new ApInterfaceBinder(this)) {
   // This log keeps compiler happy.
-  LOG(DEBUG) << "Created ap interface " << interface_name_
-             << " with index " << interface_index_;
+  LOG(INFO) << "Created ap interface " << interface_name_
+             << " with index " << interface_index_
+             << " with bridgeFlag=" << is_bridge_;
 
-  netlink_utils_->SubscribeStationEvent(
-      interface_index_,
-      std::bind(&ApInterfaceImpl::OnStationEvent,
-                this,
-                _1, _2));
-  netlink_utils_->SubscribeChannelSwitchEvent(
-      interface_index_,
-      std::bind(&ApInterfaceImpl::OnChannelSwitchEvent, this, _1, _2));
+  if (is_bridge_) {
+    // subscribe events on interfaces in bridge.
+    std::vector<std::string> interfaces;
 
+    if (netlink_utils_->GetInterfacesInBridge(
+                  interface_name_, &interfaces)) {
+      for (const auto& iface : interfaces) {
+        LOG(INFO) << "Subscribe events for bridge ports - " << iface.c_str();
+        unsigned int index = if_nametoindex(iface.c_str());
+        netlink_utils_->SubscribeStationEvent(
+          index,
+          std::bind(&ApInterfaceImpl::OnStationEvent, this, _1, _2));
+        netlink_utils_->SubscribeChannelSwitchEvent(
+          index,
+          std::bind(&ApInterfaceImpl::OnChannelSwitchEvent, this, _1, _2));
+      }
+    }
+  } else {
+      netlink_utils_->SubscribeStationEvent(
+        interface_index_,
+        std::bind(&ApInterfaceImpl::OnStationEvent, this, _1, _2));
+      netlink_utils_->SubscribeChannelSwitchEvent(
+        interface_index_,
+        std::bind(&ApInterfaceImpl::OnChannelSwitchEvent, this, _1, _2));
+  }
 }
 
 ApInterfaceImpl::~ApInterfaceImpl() {

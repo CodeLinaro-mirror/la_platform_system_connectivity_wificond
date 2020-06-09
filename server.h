@@ -130,6 +130,7 @@ class Server : public android::net::wifi::nl80211::BnWificond {
 
   // Cached interface list from kernel.
   std::vector<InterfaceInfo> interfaces_;
+  std::vector<InterfaceInfo> br_interfaces_;
 
   DISALLOW_COPY_AND_ASSIGN(Server);
 };

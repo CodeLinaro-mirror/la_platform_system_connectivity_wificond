@@ -47,6 +47,7 @@ class ApInterfaceImpl {
  public:
   ApInterfaceImpl(const std::string& interface_name,
                   uint32_t interface_index,
+                  bool is_bridge,
                   NetlinkUtils* netlink_utils,
                   wifi_system::InterfaceTool* if_tool);
   ~ApInterfaceImpl();
@@ -60,6 +61,7 @@ class ApInterfaceImpl {
  private:
   const std::string interface_name_;
   const uint32_t interface_index_;
+  const bool is_bridge_;
   NetlinkUtils* const netlink_utils_;
   wifi_system::InterfaceTool* const if_tool_;
   const android::sp<ApInterfaceBinder> binder_;

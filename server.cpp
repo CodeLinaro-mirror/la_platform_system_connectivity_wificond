@@ -17,6 +17,7 @@
 #include "wificond/server.h"
 
 #include <sstream>
+#include <net/if.h>
 
 #include <android-base/file.h>
 #include <android-base/logging.h>
@@ -99,6 +100,7 @@ Status Server::createApInterface(const std::string& iface_name,
   unique_ptr<ApInterfaceImpl> ap_interface(new ApInterfaceImpl(
       interface.name,
       interface.index,
+      interface.is_bridge,
       netlink_utils_,
       if_tool_.get()));
   *created_interface = ap_interface->GetBinder();
@@ -371,6 +373,26 @@ bool Server::SetupInterface(const std::string& iface_name,
     if (iface.name == iface_name) {
       *interface = iface;
       return true;
+    }
+  }
+
+  // construct bridge interfaces
+  br_interfaces_.clear();
+  std::vector<std::string> bridges;
+  if (!netlink_utils_->GetBridges(&bridges)) {
+    LOG(ERROR) << "Failed to get bridge interfaces info from kernel";
+    return false;
+  }
+  for (const auto& br : bridges) {
+    unsigned int index = if_nametoindex(br.c_str());
+    std::array<uint8_t, ETH_ALEN> if_mac_addr; //TODO: not interested.
+    br_interfaces_.emplace_back(index, br, if_mac_addr, true);
+  }
+
+  for (const auto& iface : br_interfaces_) {
+    if (iface.name == iface_name) {
+       *interface = iface;
+       return true;
     }
   }
 

@@ -26,6 +26,7 @@
 
 #include <android-base/macros.h>
 
+#include "wifi_system/bridge_tool.h"
 #include "wificond/net/kernel-header-latest/nl80211.h"
 #include "wificond/net/netlink_manager.h"
 #include "wificond/net/nl80211_packet.h"
@@ -37,16 +38,20 @@ struct InterfaceInfo {
   InterfaceInfo() = default;
   InterfaceInfo(uint32_t index,
                 const std::string& name,
-                const std::array<uint8_t, ETH_ALEN>& mac_address)
+                const std::array<uint8_t, ETH_ALEN>& mac_address,
+                bool is_bridge)
       : index(index),
         name(name),
-        mac_address(mac_address) {}
+        mac_address(mac_address),
+        is_bridge(is_bridge) {}
   // Index of this interface.
   uint32_t index;
   // Name of this interface.
   std::string name;
   // MAC address of this interface.
   std::array<uint8_t, ETH_ALEN> mac_address;
+  // Is bridge interface
+  bool is_bridge;
 };
 
 struct BandInfo {
@@ -200,6 +205,18 @@ class NetlinkUtils {
   virtual bool GetInterfaces(uint32_t wiphy_index,
                              std::vector<InterfaceInfo>* interface_info);
 
+  // Get bridge interfaces info from kernel.
+  // |interface_info| returns a vector of interfaceInfo structs with
+  // information about all existing bridge interfaces.
+  // Returns true on success.
+  virtual bool GetBridges(std::vector<std::string>* interfaces);
+
+  // Get wifi interfaces info in bridge from kernel.
+  // |interface_info| returns a vector of interfaceInfo structs with
+  // information about interfaces in a bridge.
+  virtual bool GetInterfacesInBridge(std::string iface_name,
+                                     std::vector<std::string>* interfaces);
+
   // Set the mode of interface.
   // |interface_index| is the interface index.
   // |mode| is one of the values in |enum InterfaceMode|.
@@ -323,6 +340,7 @@ class NetlinkUtils {
       BandInfo* out_band_info);
 
   NetlinkManager* netlink_manager_;
+  std::shared_ptr<wifi_system::BridgeTool> bridge_tool_;
 
   DISALLOW_COPY_AND_ASSIGN(NetlinkUtils);
 };

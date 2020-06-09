@@ -83,6 +83,7 @@ class ApInterfaceImplTest : public ::testing::Test {
     ap_interface_.reset(new ApInterfaceImpl(
         kTestInterfaceName,
         kTestInterfaceIndex,
+        false,
         netlink_utils_.get(),
         if_tool_.get()));
   }
@@ -95,7 +96,7 @@ TEST_F(ApInterfaceImplTest, CallbackIsCalledOnConnectedClientsChanged) {
   EXPECT_CALL(*netlink_utils_, SubscribeStationEvent(kTestInterfaceIndex, _))
       .WillOnce(Invoke(bind(CaptureStationEventHandler, &handler, _1, _2)));
   ap_interface_.reset(new ApInterfaceImpl(
-      kTestInterfaceName, kTestInterfaceIndex, netlink_utils_.get(),
+      kTestInterfaceName, kTestInterfaceIndex, false, netlink_utils_.get(),
       if_tool_.get()));
 
   auto binder = ap_interface_->GetBinder();
@@ -117,7 +118,7 @@ TEST_F(ApInterfaceImplTest, CallbackIsCalledOnConnectedClientsChangedOnlyOnDiff)
   EXPECT_CALL(*netlink_utils_, SubscribeStationEvent(kTestInterfaceIndex, _))
       .WillOnce(Invoke(bind(CaptureStationEventHandler, &handler, _1, _2)));
   ap_interface_.reset(new ApInterfaceImpl(
-      kTestInterfaceName, kTestInterfaceIndex, netlink_utils_.get(),
+      kTestInterfaceName, kTestInterfaceIndex, false, netlink_utils_.get(),
       if_tool_.get()));
 
   auto binder = ap_interface_->GetBinder();
@@ -139,7 +140,7 @@ TEST_F(ApInterfaceImplTest, CallbackIsCalledOnSoftApChannelSwitched) {
   EXPECT_CALL(*netlink_utils_, SubscribeChannelSwitchEvent(kTestInterfaceIndex, _))
       .WillOnce(Invoke(bind(CaptureChannelSwitchEventHandler, &handler, _1, _2)));
   ap_interface_.reset(new ApInterfaceImpl(
-      kTestInterfaceName, kTestInterfaceIndex, netlink_utils_.get(),
+      kTestInterfaceName, kTestInterfaceIndex, false, netlink_utils_.get(),
       if_tool_.get()));
 
   auto binder = ap_interface_->GetBinder();
