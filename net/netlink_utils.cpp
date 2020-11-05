@@ -119,6 +119,9 @@ NetlinkUtils::NetlinkUtils(NetlinkManager* netlink_manager)
   uint32_t protocol_features = 0;
   supports_split_wiphy_dump_ = GetProtocolFeatures(&protocol_features) &&
       (protocol_features & NL80211_PROTOCOL_FEATURE_SPLIT_WIPHY_DUMP);
+
+  bridge_tool_ = std::make_shared<android::wifi_system::BridgeTool>();
+  LOG(INFO) << "bridge_tool_ initialized";
 }
 
 NetlinkUtils::~NetlinkUtils() {}
@@ -238,10 +241,20 @@ bool NetlinkUtils::GetInterfaces(uint32_t wiphy_index,
       continue;
     }
 
-    interface_info->emplace_back(if_index, if_name, if_mac_addr);
+    interface_info->emplace_back(if_index, if_name, if_mac_addr, false);
   }
 
   return true;
+}
+
+bool NetlinkUtils::GetBridges(vector<std::string>* bridges) {
+  return bridge_tool_->GetBridges(bridges);
+}
+
+
+bool NetlinkUtils::GetInterfacesInBridge(std::string br_name,
+                                     vector<std::string>* interfaces) {
+  return bridge_tool_->GetInterfacesInBridge(br_name, interfaces);
 }
 
 bool NetlinkUtils::SetInterfaceMode(uint32_t interface_index,
