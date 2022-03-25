@@ -494,10 +494,13 @@ void Server::OnRegDomainChanged(uint32_t wiphy_index, std::string& country_code)
   } else {
     LOG(INFO) << "Regulatory domain changed to country: " << country_code
               << " on wiphy_index: " << wiphy_index;
-    if (!hasNoIfaceForWiphyIndex(wiphy_index)) {
-      UpdateBandWiphyIndexMap(wiphy_index);
-    }
     BroadcastRegDomainChanged(country_code);
+  }
+  // Sometimes lower layer sends stale wiphy index when there are no
+  // interfaces. So update band - wiphy index mapping only if an
+  // interface exists
+  if (!hasNoIfaceForWiphyIndex(wiphy_index)) {
+    UpdateBandWiphyIndexMap(wiphy_index);
   }
   LogSupportedBands(wiphy_index);
 }
