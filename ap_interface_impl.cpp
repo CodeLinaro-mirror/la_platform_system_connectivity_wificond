@@ -171,6 +171,13 @@ bool ApInterfaceImpl::QcWriteHostapdConfig(const vector<uint8_t>& ssid,
       data[argc++] = strdup("wpa2-psk");
       data[argc++] = strdup(passphrase_as_string.c_str());
       break;
+    case EncryptionType::kOwe:
+      data[argc++] = strdup("owe");
+      break;
+    case EncryptionType::kSae:
+      data[argc++] = strdup("sae");
+      data[argc++] = strdup(passphrase_as_string.c_str());
+      break;
   }
   bool status = !qsapsetSoftap(argc, argv);
 

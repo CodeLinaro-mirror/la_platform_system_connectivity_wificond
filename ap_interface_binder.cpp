@@ -76,6 +76,12 @@ binder::Status ApInterfaceBinder::writeHostapdConfig(
     case IApInterface::ENCRYPTION_TYPE_WPA2:
       encryption_type = HostapdManager::EncryptionType::kWpa2;
       break;
+    case IApInterface::ENCRYPTION_TYPE_OWE:
+      encryption_type = HostapdManager::EncryptionType::kOwe;
+      break;
+    case IApInterface::ENCRYPTION_TYPE_SAE:
+      encryption_type = HostapdManager::EncryptionType::kSae;
+      break;
     default:
       LOG(ERROR) << "Unknown encryption type: " << binder_encryption_type;
       return binder::Status::ok();

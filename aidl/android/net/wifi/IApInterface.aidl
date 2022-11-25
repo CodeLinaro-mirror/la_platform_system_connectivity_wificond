@@ -23,6 +23,8 @@ interface IApInterface {
   const int ENCRYPTION_TYPE_NONE = 0;
   const int ENCRYPTION_TYPE_WPA = 1;
   const int ENCRYPTION_TYPE_WPA2 = 2;
+  const int ENCRYPTION_TYPE_OWE = 3;
+  const int ENCRYPTION_TYPE_SAE = 4;
 
   // Start up an instance of hostapd associated with this interface.
   // @ param true if, start ap in dual sap mode else false
