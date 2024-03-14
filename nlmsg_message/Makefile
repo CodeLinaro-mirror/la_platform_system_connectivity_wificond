@@ -1,6 +1,6 @@
 CONFIG_INTERCEPTOR := n
 
-LIBRARY=libqti_wifi_nlmsgInfo_message.so.0
+LIBRARY=libqti-wifi-nlmsgInfo-message.so.0
 
 CUR_DIR = $(shell pwd)
 SRC_DIR = $(CUR_DIR)/src
@@ -10,7 +10,7 @@ CXXFLAGS += -c -std=c++17 -fPIC
 CPPFLAGS += -Wall -Werror -Wno-unused-function -Wno-ignored-attributes
 CPPFLAGS += -I$(INC_DIR) 
 LDFLAGS += -lstdc++
-LDFLAGS += -lqti_rpc_common_util -lqti_wifi_nlmsgInfo_proto
+LDFLAGS += -lqti_rpc_common_util -lqti-wifi-nlmsgInfo-proto
 LDFLAGS += -shared -Wl,-soname,$(LIBRARY)
 
 ifeq ($(CONFIG_INTERCEPTOR), y)

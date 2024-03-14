@@ -1,4 +1,4 @@
-LIBRARY=libqti_wifi_nlmsgInfo_proto.so.0
+LIBRARY=libqti-wifi-nlmsgInfo-proto.so.0
 
 CUR_DIR = $(shell pwd)
 SRC_DIR = $(CUR_DIR)/gen
