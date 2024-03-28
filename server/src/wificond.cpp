@@ -113,10 +113,10 @@ static int ack_handler(struct nl_msg *msg, void *arg)
 {
     int *ret = (int *)arg;
     *ret = 0;
-	ALOGD("ack_handler seq 0x%x ack_need %d\n", sync_netlink.nlstate.nl80211_seq, sync_netlink.nlstate.nl80211_ack_need);
+	ALOGD("ack_handler seq 0x%x ack_need %d", sync_netlink.nlstate.nl80211_seq, sync_netlink.nlstate.nl80211_ack_need);
 	if (sync_netlink.nlstate.nl80211_ack_need)
 	{
-		DumpBuff(DEBUG_OUTPUT,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
+		DumpBuff(DEBUG_VERBOS,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 #ifdef RX_THREAD
 		sendMsgtoRxThread(&sync_netlink, (uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 #else
@@ -130,8 +130,8 @@ static int finish_handler(struct nl_msg *msg, void *arg)
 {
     int *ret = (int *)arg;
     *ret = 0;
-	ALOGD("finish_handler seq 0x%x\n", sync_netlink.nlstate.nl80211_seq);
-	DumpBuff(DEBUG_OUTPUT,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
+	ALOGD("finish_handler seq 0x%x", sync_netlink.nlstate.nl80211_seq);
+	DumpBuff(DEBUG_VERBOS,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 #ifdef RX_THREAD
 	sendMsgtoRxThread(&sync_netlink, (uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 #else
@@ -144,21 +144,21 @@ static int error_handler(struct sockaddr_nl *nla, struct nlmsgerr *err, void *ar
 {
     int *ret = (int *)arg;
     *ret = err->error;
-	ALOGD("error_handler %d\n", *ret);
+	ALOGE("error_handler %d", *ret);
     return NL_SKIP;
 }
 
 
 static int no_seq_check(struct nl_msg *msg, void *arg)
 {
-	ALOGD("no_seq_check\n");
+	ALOGV("no_seq_check");
     return NL_OK;
 }
 
 static int parse_response_handler(struct nl_msg *msg, void *arg)
 {
-	ALOGD("parse_response_handler seq 0x%x, len %d\n", sync_netlink.nlstate.nl80211_seq, nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
-	DumpBuff(DEBUG_OUTPUT,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
+	ALOGD("parse_response_handler seq 0x%x, len %d", sync_netlink.nlstate.nl80211_seq, nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
+	DumpBuff(DEBUG_VERBOS,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 #ifdef RX_THREAD
 	sendMsgtoRxThread(&sync_netlink, (uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 #else
@@ -169,8 +169,8 @@ static int parse_response_handler(struct nl_msg *msg, void *arg)
 
 static int parse_event_handler(struct nl_msg *msg, void *arg)
 {
-	ALOGD("parse_event_handler client_pid 0x%x, len %d\n", async_netlink.nlstate.client_pid, nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
-	DumpBuff(DEBUG_OUTPUT,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
+	ALOGD("parse_event_handler client_pid 0x%x, len %d", async_netlink.nlstate.client_pid, nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
+	DumpBuff(DEBUG_VERBOS,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 #ifdef RX_THREAD
 	sendMsgtoRxThread(&async_netlink, (uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 #else
@@ -204,7 +204,7 @@ static int nl80211_init(struct nl80211_state *state)
 
     if (state->nlInitialized)
     {
-        ALOGI("NL Soclet Already initialized\n");
+        ALOGI("NL Soclet Already initialized");
         return 0;
     }
 
@@ -214,7 +214,7 @@ static int nl80211_init(struct nl80211_state *state)
     state->s_cb = nl_cb_alloc(NL_CB_DEFAULT);
     if (!state->s_cb)
     {
-        ALOGE("Failed to allocate memory\n");
+        ALOGE("Failed to allocate memory");
         err = -1;
         goto out_handle_destroy;
     }
@@ -222,7 +222,7 @@ static int nl80211_init(struct nl80211_state *state)
     state->nl_sock = nl_socket_alloc_cb(state->s_cb);
     if (!state->nl_sock)
     {
-        ALOGE("Failed to allocate netlink socket.\n");
+        ALOGE("Failed to allocate netlink socket.");
         err = -1;
         goto out_handle_destroy;
     }
@@ -230,14 +230,14 @@ static int nl80211_init(struct nl80211_state *state)
 
     if (genl_connect(state->nl_sock))
     {
-        ALOGE("Failed to connect to generic netlink.\n");
+        ALOGE("Failed to connect to generic netlink.");
         err = -1;
         goto out_handle_destroy;
     }
 
     if (genl_ctrl_alloc_cache(state->nl_sock, &(state->nl_cache)))
     {
-        ALOGE("Error in Allocating Cache\n");
+        ALOGE("Error in Allocating Cache");
         err = -1;
         goto out_handle_destroy;
     }
@@ -245,7 +245,7 @@ static int nl80211_init(struct nl80211_state *state)
 
     if(!state->nl80211_family_ptr)
     {
-        ALOGE("Failed to get n180211 family \n");
+        ALOGE("Failed to get n180211 family.");
         err = -1;
         goto out_handle_destroy;
     }
@@ -254,7 +254,7 @@ static int nl80211_init(struct nl80211_state *state)
 
     if (state->nl80211_id == 0)
     {
-        ALOGE("nl80211 not found.\n");
+        ALOGE("nl80211 not found.");
         err = -1;
         goto out_handle_destroy;
     }
@@ -267,7 +267,7 @@ static int nl80211_init(struct nl80211_state *state)
 
     state->nlInitialized = true;
 
-    ALOGD("NL80211 Init Done.\n");
+    ALOGD("NL80211 Init Done.");
     return 0;
 
 out_handle_destroy:
@@ -295,21 +295,21 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 		msg = nlmsg_alloc();
 		if (!msg)
 		{
-			ALOGE("failed to allocate netlink message\n");
+			ALOGE("failed to allocate netlink message");
 			return -1;
 		}
 
 		cb = nl_cb_alloc(NL_CB_DEFAULT);
 		if (!cb)
 		{
-			ALOGE("failed to allocate netlink callbacks\n");
+			ALOGE("failed to allocate netlink callbacks");
 			err = -1;
 			goto out_free_msg;
 		}
 
 		if (payloadLength < (NLMSG_HDRLEN + GENL_HDRLEN))
 		{
-			ALOGE("wrong payloadLength %d\n", payloadLength);
+			ALOGE("wrong payloadLength %d", payloadLength);
 			err = -1;
 			goto out_free_msg;
 		}
@@ -320,7 +320,7 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 		nlmsg_pid =   payload[12] | (payload[13] << 8) | (payload[14] << 16) | (payload[15] << 24);
 
 		nl_handle->nlstate.nl80211_seq = nlmsg_seq;
-		ALOGD("nlmsg_type 0x%x, nlmsg_flags 0x%x, nlmsg_seq 0x%x, nlmsg_pid 0x%x\n", nlmsg_type, nlmsg_flags, nlmsg_seq, nlmsg_pid);
+		ALOGD("nlmsg_type 0x%x, nlmsg_flags 0x%x, nlmsg_seq 0x%x, nlmsg_pid 0x%x", nlmsg_type, nlmsg_flags, nlmsg_seq, nlmsg_pid);
 			
 		genlmsg_put(msg, nlmsg_pid, nlmsg_seq, nlmsg_type, 0,
 			nlmsg_flags, payload[NLMSG_HDRLEN], payload[NLMSG_HDRLEN + 1]);
@@ -336,9 +336,9 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 		{
 			nla_strlcpy(ifname, attr_ifname, IFNAMSIZ);
 			local_idx = if_nametoindex(ifname);
-			ALOGD("local idx is %d\n", local_idx);	
+			ALOGV("local idx is %d\n", local_idx);	
 			nlattr_ifindex = nla_get_u32(attr_ifindex);
-			ALOGD("remote idx is %d\n", nlattr_ifindex);	
+			ALOGV("remote idx is %d\n", nlattr_ifindex);	
 			if (nlattr_ifindex != local_idx)
 			{
 				ALOGD("replace by local idx %d, ifname %s\n", local_idx, ifname);
@@ -350,8 +350,8 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 			}
 		}
 
-		ALOGD("SendMsgUsingNL80211\n");
-		DumpBuff(DEBUG_OUTPUT,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
+		ALOGD("SendMsgUsingNL80211 client_pid 0x%x, len %d", nl_handle->nlstate.client_pid, nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
+		DumpBuff(DEBUG_VERBOS,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 	
 	
 		err = nl_send_auto_complete(nl_handle->nlstate.nl_sock, msg);
@@ -488,12 +488,12 @@ static void *rxWorkerThread(void *arg)
 		//hexdump(data, length);
 		if (nl_handle == &sync_netlink)
 		{
-			ALOGD("rxWorkerThread ReportNl80211EventInd\n");
+			ALOGD("rxWorkerThread ReportNl80211EventInd length %d",length);
 			ReportNl80211EventInd(AF_NETLINK, nl_handle->nlstate.client_pid,data,length);
 		}
 		else if (nl_handle == &async_netlink)
 		{
-			ALOGD("rxWorkerThread ReportNl80211SubscribeInd\n");
+			ALOGD("rxWorkerThread ReportNl80211SubscribeInd length %d",length);
 			ReportNl80211SubscribeInd(AF_NETLINK, nl_handle->nlstate.client_pid,data,length);
 		}
 
@@ -535,7 +535,7 @@ static int createRxThread(void)
 	if (err){
 		return false;
 	}
-	ALOGI("createRxThread Done\n");
+	ALOGI("createRxThread Done");
 	return true;
 }
 
@@ -548,7 +548,7 @@ static pthread_t testThread;
 static void *Nl80211EventLoop(void *arg)
 {
     nl_handle_t *nl_handle = (nl_handle_t *)arg;
-	ALOGD("create Nl80211EventLoop\n");
+	ALOGD("create Nl80211EventLoop");
 	eventThreadcreated = true;
 	while (1)
 	{
@@ -567,7 +567,7 @@ static int createNl80211EventLoopThread(void)
 int someip_wificond_create_socket(int32_t nlFamily, int32_t clientNlPid, const char *clientName, bool socketType)
 {
 	unsigned int client_id;
-	ALOGD("someip_wificond_create_socket nlFamily %d, clientNlPid 0x%x, clientName %s, socketType %d\n", 
+	ALOGD("someip_wificond_create_socket nlFamily %d, clientNlPid 0x%x, clientName %s, socketType %d", 
 		     nlFamily, clientNlPid, clientName, socketType);
 	if (!strcmp(clientName, "Wificond") && (nlFamily == AF_NETLINK))
 	{
@@ -579,7 +579,7 @@ int someip_wificond_create_socket(int32_t nlFamily, int32_t clientNlPid, const c
 				sync_netlink.nlstate.client_pid = ((uint32_t)getpid() & 0x3FFFFFU) | (WIFICOND_SYNC_SOCK_PORT << 22);
 				nl80211_init(&sync_netlink.nlstate);
 				client_id = nl_socket_get_local_port(sync_netlink.nlstate.nl_sock);
-				ALOGD("someip_wificond_create_socket sync_netlink.client_pid 0x%x\n", client_id);
+				ALOGD("someip_wificond_create_socket sync_netlink.client_pid 0x%x", client_id);
 				return client_id;
 			}
 			else
@@ -595,7 +595,7 @@ int someip_wificond_create_socket(int32_t nlFamily, int32_t clientNlPid, const c
 				async_netlink.nlstate.client_pid = ((uint32_t)getpid() & 0x3FFFFFU) | (WIFICOND_ASYNC_SOCK_PORT << 22);
 				nl80211_init(&async_netlink.nlstate);
 				client_id = nl_socket_get_local_port(async_netlink.nlstate.nl_sock);
-				ALOGD("someip_wificond_create_socket async_netlink.client_pid 0x%x\n", client_id);
+				ALOGD("someip_wificond_create_socket async_netlink.client_pid 0x%x", client_id);
 				return client_id;
 			}
 			else
@@ -618,7 +618,7 @@ void someip_wificond_close_socket(int32_t nlFamily, int32_t interceptorNlPid)
 
 void someip_wificond_subscribe_group(int32_t nlFamily, int32_t interceptorNlPid, int32_t nlGroup)
 {
-	ALOGD("someip_wificond_subscribe_group nlFamily %d, interceptorNlPid 0x%x, nlGroup %d\n", 
+	ALOGD("someip_wificond_subscribe_group nlFamily %d, interceptorNlPid 0x%x, nlGroup %d", 
 		     nlFamily, interceptorNlPid, nlGroup);
 	static int i = 0;
 	if ((nlFamily == AF_NETLINK) && (interceptorNlPid == sync_netlink.nlstate.client_pid)) 
@@ -655,7 +655,7 @@ void someip_wificond_unsubscribe_group(int32_t nlFamily, int32_t interceptorNlPi
 
 int someip_wificond_send_nl80211_cmd(int32_t nlFamily, int32_t interceptorNlPid, uint8_t *payload, int32_t payloadLength)
 {
-	ALOGD("someip_wificond_send_nl80211_cmd PID 0x%x\n",interceptorNlPid);
+	ALOGD("someip_wificond_send_nl80211_cmd PID 0x%x",interceptorNlPid);
 	if ((nlFamily == AF_NETLINK) && (interceptorNlPid == sync_netlink.nlstate.client_pid)) 
 	{
 #ifdef TX_THREAD

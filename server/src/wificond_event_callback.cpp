@@ -23,7 +23,7 @@ uint16_t wifiCondEventArray[INTERCEPTOR_EVENT_COUNT] = {
 static ndk::ScopedAStatus WifiCondSendEvent(uint16_t eventId, std::vector<uint8_t>& data)
 {
     if (!someip_send_event(eventId, data.data(), data.size())) {
-	    ALOGD("WifiCond Failed to send event ID: %d", eventId);
+	    ALOGE("WifiCond Failed to send event ID: %d", eventId);
 	return ndk::ScopedAStatus::fail(ndk::WifiStatusCode::ERROR_BUSY);
     }
 

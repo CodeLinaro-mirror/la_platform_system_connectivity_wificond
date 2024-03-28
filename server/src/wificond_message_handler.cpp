@@ -19,7 +19,7 @@
 
 #define WIFICOND_PRINT_CFM_STATUS(function, status) \
     do { \
-		ALOGI("Wificond Someip Service: %s: result %s.", \
+		ALOGD("Wificond Someip Service: %s: result %s.", \
 			__func__, toString((status).code).c_str()); \
     } while (0)
 
@@ -170,17 +170,17 @@ static inline MessageHandler WifiCondGetMessageHandler(uint16_t methodId)
 #ifdef ENABLE_DATA_DUMP
 static void WifiCondDumpData(const char* description, uint16_t id, uint8_t *data, size_t length)
 {
-    ALOGD("Wifi Cond Dump: %s: id: 0x%x length: 0x%x", description, id, length);
+    ALOGV("Wifi Cond Dump: %s: id: 0x%x length: 0x%x", description, id, length);
 
     if (!data) return;
-	DumpBuff(DEBUG_OUTPUT,data, length);
-    ALOGD("Dump Data Completed");
+	DumpBuff(DEBUG_VERBOS,data, length);
+    ALOGV("Dump Data Completed");
 }
 #endif
 
 void WifiCondProcessSomeIPRequestMessage(uint16_t methodId, uint8_t *data, size_t length)
 {
-    ALOGI("Recv Someip Request message : method_id: 0x%x", methodId);
+    ALOGD("Recv Someip Request message : method_id: 0x%x", methodId);
 
 #ifdef ENABLE_DATA_DUMP
     WifiCondDumpData("SomeIP Request", methodId, data, length);
@@ -195,8 +195,16 @@ void WifiCondProcessSomeIPRequestMessage(uint16_t methodId, uint8_t *data, size_
     std::vector<uint8_t> response;
     bool ret = handler(data, length, response);
     if (!ret) {
-		ALOGE("Pending, don't send back SomeIP Respone.");
-	return;
+		if (methodId == INTERCEPTOR_SEND_NLMSG_REQ)
+		{
+			ALOGV("Pending, don't send back SomeIP Respone.");
+			return;
+		}
+		else
+    	{
+			ALOGE("Process SomeIP Request fail, method_id: 0x%x", methodId);
+			return;
+		}
     }
 
 #ifdef ENABLE_DATA_DUMP
