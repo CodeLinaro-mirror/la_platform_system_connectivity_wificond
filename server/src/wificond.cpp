@@ -66,29 +66,14 @@ struct nl80211_state {
 
 
 
-struct s_wait_event {
-    int n_cmds;
-    const uint32_t *cmds;
-    uint32_t cmd;
-    void *pargs;
-};
-
-struct handler_args {
-    const char *group;
-    int id;
-};
-
 
 typedef struct
 {
-    char ifIndex[10];
-    int num_acks_for_dump;
-    int num_finishes_for_dump;
-    int genl_integrity_check_fail;
     struct nl80211_state nlstate;
 }nl_handle_t;
 static nl_handle_t sync_netlink = {0};
 static nl_handle_t async_netlink = {0};
+static bool wificond_running = true;
 
 
 static void sendMsgtoRxThread(nl_handle_t *nl_handle, uint8_t *payload, int32_t payloadLength);
@@ -98,12 +83,10 @@ static void nl80211_cleanup(struct nl80211_state *state)
 {
     nl_socket_free(state->nl_sock);
     nl_cb_put (state->s_cb);
-    if (state->nl_cache)
-    {
+    if (state->nl_cache){
         nl_cache_free(state->nl_cache);
     }
-    if (state->nl80211_id)
-    {
+    if (state->nl80211_id){
         genl_family_put(state->nl80211_family_ptr);
     }
     state->nlInitialized = false;
@@ -114,8 +97,7 @@ static int ack_handler(struct nl_msg *msg, void *arg)
     int *ret = (int *)arg;
     *ret = 0;
 	ALOGD("ack_handler seq 0x%x ack_need %d", sync_netlink.nlstate.nl80211_seq, sync_netlink.nlstate.nl80211_ack_need);
-	if (sync_netlink.nlstate.nl80211_ack_need)
-	{
+	if (sync_netlink.nlstate.nl80211_ack_need){
 		DumpBuff(DEBUG_VERBOS,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 #ifdef RX_THREAD
 		sendMsgtoRxThread(&sync_netlink, (uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
@@ -181,8 +163,7 @@ static int parse_event_handler(struct nl_msg *msg, void *arg)
 
 int someip_add_nl80211_membership(struct nl_sock *sock, int group_id)
 {
-    if (group_id >= 0)
-    {
+    if (group_id >= 0){
         return nl_socket_add_membership(sock, group_id);
     }
 	return -1;
@@ -190,8 +171,7 @@ int someip_add_nl80211_membership(struct nl_sock *sock, int group_id)
 
 int someip_drop_nl80211_membership(struct nl_sock *sock, int group_id)
 {
-    if (group_id >= 0)
-    {
+    if (group_id >= 0){
         return nl_socket_drop_membership(sock, group_id);
     }
 	return -1;
@@ -202,8 +182,7 @@ static int nl80211_init(struct nl80211_state *state)
 {
     int err;
 
-    if (state->nlInitialized)
-    {
+    if (state->nlInitialized){
         ALOGI("NL Soclet Already initialized");
         return 0;
     }
@@ -212,39 +191,34 @@ static int nl80211_init(struct nl80211_state *state)
 
     state->nlInitialized = false;
     state->s_cb = nl_cb_alloc(NL_CB_DEFAULT);
-    if (!state->s_cb)
-    {
+    if (!state->s_cb){
         ALOGE("Failed to allocate memory");
         err = -1;
         goto out_handle_destroy;
     }
 
     state->nl_sock = nl_socket_alloc_cb(state->s_cb);
-    if (!state->nl_sock)
-    {
+    if (!state->nl_sock){
         ALOGE("Failed to allocate netlink socket.");
         err = -1;
         goto out_handle_destroy;
     }
     nl_socket_set_local_port(state->nl_sock, state->client_pid);
 
-    if (genl_connect(state->nl_sock))
-    {
+    if (genl_connect(state->nl_sock)){
         ALOGE("Failed to connect to generic netlink.");
         err = -1;
         goto out_handle_destroy;
     }
 
-    if (genl_ctrl_alloc_cache(state->nl_sock, &(state->nl_cache)))
-    {
+    if (genl_ctrl_alloc_cache(state->nl_sock, &(state->nl_cache))){
         ALOGE("Error in Allocating Cache");
         err = -1;
         goto out_handle_destroy;
     }
     state->nl80211_family_ptr = genl_ctrl_search_by_name(state->nl_cache,"nl80211");
 
-    if(!state->nl80211_family_ptr)
-    {
+    if(!state->nl80211_family_ptr){
         ALOGE("Failed to get n180211 family.");
         err = -1;
         goto out_handle_destroy;
@@ -252,8 +226,7 @@ static int nl80211_init(struct nl80211_state *state)
 
     state->nl80211_id = genl_family_get_id(state->nl80211_family_ptr);
 
-    if (state->nl80211_id == 0)
-    {
+    if (state->nl80211_id == 0){
         ALOGE("nl80211 not found.");
         err = -1;
         goto out_handle_destroy;
@@ -293,22 +266,19 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 		uint32_t		nlattr_ifindex;	/* NL80211_ATTR_IFINDEX*/
 
 		msg = nlmsg_alloc();
-		if (!msg)
-		{
+		if (!msg){
 			ALOGE("failed to allocate netlink message");
 			return -1;
 		}
 
 		cb = nl_cb_alloc(NL_CB_DEFAULT);
-		if (!cb)
-		{
+		if (!cb){
 			ALOGE("failed to allocate netlink callbacks");
 			err = -1;
 			goto out_free_msg;
 		}
 
-		if (payloadLength < (NLMSG_HDRLEN + GENL_HDRLEN))
-		{
+		if (payloadLength < (NLMSG_HDRLEN + GENL_HDRLEN)){
 			ALOGE("wrong payloadLength %d", payloadLength);
 			err = -1;
 			goto out_free_msg;
@@ -332,8 +302,7 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 			  genlmsg_attrlen(msg_hdr, 0), NL80211_ATTR_IFNAME);
 		attr_ifindex = nla_find(genlmsg_attrdata(msg_hdr, 0),
 			  genlmsg_attrlen(msg_hdr, 0), NL80211_ATTR_IFINDEX);			  
-		if (attr_ifname && attr_ifindex)
-		{
+		if (attr_ifname && attr_ifindex){
 			nla_strlcpy(ifname, attr_ifname, IFNAMSIZ);
 			local_idx = if_nametoindex(ifname);
 			ALOGV("local idx is %d\n", local_idx);	
@@ -355,8 +324,7 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 	
 	
 		err = nl_send_auto_complete(nl_handle->nlstate.nl_sock, msg);
-		if (err < 0)
-		{
+		if (err < 0){
 			goto out;
 		}
 	
@@ -368,8 +336,7 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 		nl_cb_set(cb, NL_CB_SEQ_CHECK, NL_CB_CUSTOM,no_seq_check, NULL);
 		nl_cb_set(cb, NL_CB_VALID, NL_CB_CUSTOM, parse_response_handler,NULL);
 	
-		while (err > 0)
-		{
+		while (err > 0){
 			nl_recvmsgs(nl_handle->nlstate.nl_sock, cb);
 		}
 	out:
@@ -380,10 +347,10 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 
 }
 
-static int msgTxQid;
-static int msgRxQid;
-static pthread_t msgTxpid;
-static pthread_t msgRxpid;
+static int msgTxQid = 0;
+static int msgRxQid = 0;
+static pthread_t msgTxpid = NULL;
+static pthread_t msgRxpid = NULL;
 
 #define MAX_MSG_DATA_LEN                         (3000)
 #define MSG_TYPE_SOMEIP                          (1)
@@ -399,8 +366,7 @@ struct msg_t{
 static void *txWorkerThread(void *arg)
 {
     int msq_id = *(int*)arg;
-    while (1)
-	{
+    while (wificond_running){
         msg_t msg;
         int err;
         nl_handle_t *nl_handle;
@@ -408,8 +374,7 @@ static void *txWorkerThread(void *arg)
         size_t length = 0;
 
         err = msgrcv(msq_id, &msg, sizeof(msg_t)-sizeof(long), MSG_TYPE_SOMEIP, 0);
-        if(err == -1)
-        {
+        if(err == -1){
             usleep(2000);
             continue;
         }
@@ -423,8 +388,9 @@ static void *txWorkerThread(void *arg)
         nl_handle = NULL;
         data = NULL;
         length = 0;
-        usleep(2000);
+        //usleep(2000);
     }
+	pthread_exit(0);
 	return NULL;
 }
 
@@ -454,7 +420,7 @@ static int createTxThread(void)
 		return false;
 	}
 
-	err =  pthread_create(&msgTxpid, NULL, txWorkerThread, &msgTxQid);
+	err = pthread_create(&msgTxpid, NULL, txWorkerThread, &msgTxQid);
 	if (err){
 		return false;
 	}
@@ -468,7 +434,7 @@ static int createTxThread(void)
 static void *rxWorkerThread(void *arg)
 {
     int msq_id = *(int*)arg;
-    while (1){
+    while (wificond_running){
         msg_t msg;
         int err;
         nl_handle_t *nl_handle;
@@ -476,8 +442,7 @@ static void *rxWorkerThread(void *arg)
         size_t length = 0;
 
         err = msgrcv(msq_id, &msg, sizeof(msg_t)-sizeof(long), MSG_TYPE_SOMEIP, 0);
-        if(err == -1)
-        {
+        if(err == -1){
             usleep(2000);
             continue;
         }
@@ -486,13 +451,10 @@ static void *rxWorkerThread(void *arg)
         data = msg.data;
         length = msg.data_size;
 		//hexdump(data, length);
-		if (nl_handle == &sync_netlink)
-		{
+		if (nl_handle == &sync_netlink){
 			ALOGD("rxWorkerThread ReportNl80211EventInd length %d",length);
 			ReportNl80211EventInd(AF_NETLINK, nl_handle->nlstate.client_pid,data,length);
-		}
-		else if (nl_handle == &async_netlink)
-		{
+		}else if (nl_handle == &async_netlink){
 			ALOGD("rxWorkerThread ReportNl80211SubscribeInd length %d",length);
 			ReportNl80211SubscribeInd(AF_NETLINK, nl_handle->nlstate.client_pid,data,length);
 		}
@@ -500,8 +462,9 @@ static void *rxWorkerThread(void *arg)
         nl_handle = NULL;
         data = NULL;
         length = 0;
-        usleep(2000);
+        //usleep(2000);
     }
+	pthread_exit(0);
 	return NULL;
 
 }
@@ -512,6 +475,10 @@ static void sendMsgtoRxThread(nl_handle_t *nl_handle, uint8_t *payload, int32_t 
     int err;
     msg.type = MSG_TYPE_SOMEIP;
     msg.nl_handle = nl_handle;
+	if (payloadLength > MAX_MSG_DATA_LEN){
+		ALOGE("sendMsgtoRxThread failed, payloadLength(0x%x) is too big", payloadLength);
+		return;
+	}
     memcpy(msg.data, payload, payloadLength);
     msg.data_size = payloadLength;
 
@@ -541,20 +508,20 @@ static int createRxThread(void)
 
 #endif
 
-static pthread_t eventThread;
+static pthread_t eventThread = NULL;
 static bool eventThreadcreated = false;
-static pthread_t testThread;
+static pthread_t testThread = NULL;
 
 static void *Nl80211EventLoop(void *arg)
 {
     nl_handle_t *nl_handle = (nl_handle_t *)arg;
 	ALOGD("create Nl80211EventLoop");
 	eventThreadcreated = true;
-	while (1)
-	{
+	while (wificond_running){
 		nl_recvmsgs(nl_handle->nlstate.nl_sock, nl_handle->nlstate.s_cb);
-		usleep(2000);
+		//usleep(2000);
 	}
+	pthread_exit(0);
 	return NULL;
 }
 
@@ -569,37 +536,27 @@ int someip_wificond_create_socket(int32_t nlFamily, int32_t clientNlPid, const c
 	unsigned int client_id;
 	ALOGD("someip_wificond_create_socket nlFamily %d, clientNlPid 0x%x, clientName %s, socketType %d", 
 		     nlFamily, clientNlPid, clientName, socketType);
-	if (!strcmp(clientName, "Wificond") && (nlFamily == AF_NETLINK))
-	{
-		if (!socketType)
-		{
-			if (!sync_netlink.nlstate.nlInitialized)
-			{
+	if (!strcmp(clientName, "Wificond") && (nlFamily == AF_NETLINK)){
+		if (!socketType){
+			if (!sync_netlink.nlstate.nlInitialized){
 				memset(&sync_netlink, 0, sizeof(sync_netlink));
 				sync_netlink.nlstate.client_pid = ((uint32_t)getpid() & 0x3FFFFFU) | (WIFICOND_SYNC_SOCK_PORT << 22);
 				nl80211_init(&sync_netlink.nlstate);
 				client_id = nl_socket_get_local_port(sync_netlink.nlstate.nl_sock);
 				ALOGD("someip_wificond_create_socket sync_netlink.client_pid 0x%x", client_id);
 				return client_id;
-			}
-			else
-			{
+			}else{
 				return sync_netlink.nlstate.client_pid;
 			}
-		}
-		else 
-		{
-			if (!async_netlink.nlstate.nlInitialized)
-			{
+		}else{
+			if (!async_netlink.nlstate.nlInitialized){
 				memset(&async_netlink, 0, sizeof(async_netlink));
 				async_netlink.nlstate.client_pid = ((uint32_t)getpid() & 0x3FFFFFU) | (WIFICOND_ASYNC_SOCK_PORT << 22);
 				nl80211_init(&async_netlink.nlstate);
 				client_id = nl_socket_get_local_port(async_netlink.nlstate.nl_sock);
 				ALOGD("someip_wificond_create_socket async_netlink.client_pid 0x%x", client_id);
 				return client_id;
-			}
-			else
-			{
+			}else{
 				return async_netlink.nlstate.client_pid;
 			}
 		}
@@ -612,7 +569,7 @@ void someip_wificond_close_socket(int32_t nlFamily, int32_t interceptorNlPid)
 {
 	if (interceptorNlPid == sync_netlink.nlstate.client_pid)
 		nl80211_cleanup(&sync_netlink.nlstate);
-	else if  (interceptorNlPid == async_netlink.nlstate.client_pid )
+	else if(interceptorNlPid == async_netlink.nlstate.client_pid )
 		nl80211_cleanup(&async_netlink.nlstate);
 }
 
@@ -621,21 +578,15 @@ void someip_wificond_subscribe_group(int32_t nlFamily, int32_t interceptorNlPid,
 	ALOGD("someip_wificond_subscribe_group nlFamily %d, interceptorNlPid 0x%x, nlGroup %d", 
 		     nlFamily, interceptorNlPid, nlGroup);
 	static int i = 0;
-	if ((nlFamily == AF_NETLINK) && (interceptorNlPid == sync_netlink.nlstate.client_pid)) 
-	{
+	if ((nlFamily == AF_NETLINK) && (interceptorNlPid == sync_netlink.nlstate.client_pid)) {
 		someip_add_nl80211_membership(sync_netlink.nlstate.nl_sock, nlGroup);
-	}
-	else if ((nlFamily == AF_NETLINK) && (interceptorNlPid == async_netlink.nlstate.client_pid)) 
-	{
+	}else if((nlFamily == AF_NETLINK) && (interceptorNlPid == async_netlink.nlstate.client_pid)) {
 		someip_add_nl80211_membership(async_netlink.nlstate.nl_sock, nlGroup);
-	}
-	else
-	{
+	}else{
 		return;
 	}
 	i++;
-	if ((i%3 == 0) && (!eventThreadcreated))
-	{
+	if ((i%3 == 0) && (!eventThreadcreated)){
 		createNl80211EventLoopThread();
 	}
 	return;
@@ -643,12 +594,9 @@ void someip_wificond_subscribe_group(int32_t nlFamily, int32_t interceptorNlPid,
 
 void someip_wificond_unsubscribe_group(int32_t nlFamily, int32_t interceptorNlPid, int32_t nlGroup)
 {
-	if ((nlFamily == AF_NETLINK) && (interceptorNlPid == sync_netlink.nlstate.client_pid)) 
-	{
+	if ((nlFamily == AF_NETLINK) && (interceptorNlPid == sync_netlink.nlstate.client_pid)) {
 		someip_drop_nl80211_membership(sync_netlink.nlstate.nl_sock, nlGroup);
-	}
-	else if ((nlFamily == AF_NETLINK) && (interceptorNlPid == async_netlink.nlstate.client_pid)) 
-	{
+	}else if((nlFamily == AF_NETLINK) && (interceptorNlPid == async_netlink.nlstate.client_pid)) {
 		someip_drop_nl80211_membership(async_netlink.nlstate.nl_sock, nlGroup);
 	}
 }
@@ -663,9 +611,7 @@ int someip_wificond_send_nl80211_cmd(int32_t nlFamily, int32_t interceptorNlPid,
 #else
 		SendMsgUsingNL80211(&sync_netlink, payload, payloadLength);
 #endif
-	}
-	else if ((nlFamily == AF_NETLINK) && (interceptorNlPid == async_netlink.nlstate.client_pid)) 
-	{
+	}else if((nlFamily == AF_NETLINK) && (interceptorNlPid == async_netlink.nlstate.client_pid)) {
 #ifdef TX_THREAD
 		sendMsgtoTxThread(&async_netlink, payload, payloadLength);
 #else	
@@ -725,8 +671,10 @@ static void *WifiCondInstanceTest(void *arg)
 	someip_wificond_send_nl80211_cmd(AF_NETLINK,sync_netlink.nlstate.client_pid, get_wiphy_payload, 40);
 
 
+	for (int i = 0; i< 10; i++){
+	ALOGD("WifiCondInstanceTest scan test %d\n", i+1);
 	sleep(2);
-	ALOGD("WifiCondInstanceTest scan\n");
+	ALOGD("WifiCondInstanceTest send scan\n");
 	uint8_t scan_payload[68] = {0x44,0x00,0x00,0x00,0x16,0x00,0x05,0x00,
 								0x03,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
 								0x21,0x00,0x00,0x00,0x08,0x00,0x03,0x00,
@@ -746,6 +694,7 @@ static void *WifiCondInstanceTest(void *arg)
 									0x03,0x00,0x00,0x00};
 
 	someip_wificond_send_nl80211_cmd(AF_NETLINK,sync_netlink.nlstate.client_pid, get_scan_result, 28);
+	}
 	return NULL;
 }
 
@@ -782,7 +731,13 @@ void WifiCondInstanceDeinit()
 		someip_wificond_unsubscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 5);
 		someip_wificond_unsubscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 7);
 #endif
-
+	wificond_running = false;
+	if (msgTxpid)
+		pthread_join(msgTxpid, NULL);
+	if (msgRxpid)
+		pthread_join(msgRxpid, NULL);
+	if (eventThread)
+		pthread_join(eventThread, NULL);
 }
 
 
