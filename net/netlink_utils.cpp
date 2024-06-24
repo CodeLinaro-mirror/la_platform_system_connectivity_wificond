@@ -12,6 +12,13 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Changes from Qualcomm Innovation Center, Inc. are provided under the
+ * following license:
+ *
+ * Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
+ * SPDX-License-Identifier: BSD-3-Clause-Clear
+ *
  */
 
 #include "wificond/net/netlink_utils.h"
@@ -144,6 +151,9 @@ bool NetlinkUtils::GetWiphyIndex(uint32_t* out_wiphy_index,
       return false;
     }
     get_wiphy.AddAttribute(NL80211Attr<uint32_t>(NL80211_ATTR_IFINDEX, ifindex));
+
+    //remote side will replace ifindex based on iface_name if wifi chip is attached on remote
+    get_wiphy.AddAttribute(NL80211Attr<std::string>(NL80211_ATTR_IFNAME, iface_name));
   }
   vector<unique_ptr<const NL80211Packet>> response;
   for (int i = kNl80211CmdRetryCount; i >= 0; i--) {
