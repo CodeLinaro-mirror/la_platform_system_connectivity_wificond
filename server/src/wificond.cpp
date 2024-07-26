@@ -304,6 +304,7 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 			  genlmsg_attrlen(msg_hdr, 0), NL80211_ATTR_IFINDEX);			  
 		if (attr_ifname && attr_ifindex){
 			nla_strlcpy(ifname, attr_ifname, IFNAMSIZ);
+			ALOGV("ifname %s\n", ifname);	
 			local_idx = if_nametoindex(ifname);
 			ALOGV("local idx is %d\n", local_idx);	
 			nlattr_ifindex = nla_get_u32(attr_ifindex);
@@ -317,8 +318,23 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 				p_attr_ifindex[6] = (local_idx & 0xff0000) >> 16;
 				p_attr_ifindex[7] = (local_idx & 0xff000000) >> 24;
 			}
+		}else if (!attr_ifname && attr_ifindex && (msg_hdr->cmd == NL80211_CMD_GET_WIPHY)){
+			ALOGV("no attr_ifname\n");	
+			local_idx = if_nametoindex("wlan0");
+			ALOGV("local idx is %d\n", local_idx);	
+			nlattr_ifindex = nla_get_u32(attr_ifindex);
+			ALOGV("remote idx is %d\n", nlattr_ifindex);	
+			if (nlattr_ifindex != local_idx)
+			{
+				ALOGD("replace by local idx %d, ifname %s\n", local_idx, "wlan0");
+				p_attr_ifindex = (uint8_t *)attr_ifindex;
+				p_attr_ifindex[4] = local_idx & 0xff;
+				p_attr_ifindex[5] = (local_idx & 0xff00) >> 8;
+				p_attr_ifindex[6] = (local_idx & 0xff0000) >> 16;
+				p_attr_ifindex[7] = (local_idx & 0xff000000) >> 24;
+				nla_put_string(msg, NL80211_ATTR_IFNAME, "wlan0");
+			}
 		}
-
 		ALOGD("SendMsgUsingNL80211 client_pid 0x%x, len %d", nl_handle->nlstate.client_pid, nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 		DumpBuff(DEBUG_VERBOS,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 	
@@ -647,35 +663,43 @@ static void *WifiCondInstanceTest(void *arg)
 	someip_wificond_create_socket(AF_NETLINK, 10567, "Wificond", 0);
 	someip_wificond_create_socket(AF_NETLINK, 10568, "Wificond", 1);
 	someip_nl_get_multicast_id();
-	someip_wificond_subscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 6);
-	someip_wificond_subscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 5);
 	someip_wificond_subscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 7);
+	someip_wificond_subscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 6);
+	someip_wificond_subscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 8);
 
 	sleep(2);
 	ALOGD("WifiCondInstanceTest check_wiphy_payload\n");
 
-	uint8_t check_wiphy_payload[20] = {0x14,0x00,0x00,0x00,0x16,0x00,0x01,0x00,
+	uint8_t check_wiphy_payload[20] = {0x14,0x00,0x00,0x00,0x17,0x00,0x01,0x00,
 									 0x01,0x00,0x00,0x00,0x8c,0x5c,0x00,0x00,
 									 0x5f,0x01,0x00,0x00};
 
 	someip_wificond_send_nl80211_cmd(AF_NETLINK,sync_netlink.nlstate.client_pid, check_wiphy_payload, 20);
-
+	sleep(2);
 	ALOGD("WifiCondInstanceTest get_wiphy_payload2\n");
 
-	uint8_t get_wiphy_payload[40] = {0x28,0x00,0x00,0x00,0x16,0x00,0x01,0x03,
+	uint8_t get_wiphy_payload[40] = {0x28,0x00,0x00,0x00,0x17,0x00,0x01,0x03,
 									 0x02,0x00,0x00,0x00,0x8c,0x5c,0x00,0x00,
 									 0x01,0x01,0x00,0x00,0x08,0x00,0x03,0x00,
 									 0x03,0x00,0x00,0x00,0x0a,0x00,0x04,0x00,
 									 0x77,0x6c,0x61,0x6e,0x30,0x00,0x00,0x00};
 
 	someip_wificond_send_nl80211_cmd(AF_NETLINK,sync_netlink.nlstate.client_pid, get_wiphy_payload, 40);
+	sleep(2);
+	ALOGD("WifiCondInstanceTest get_wiphy_payload3\n");
+	uint8_t get_wiphy_payload2[28] = {0x1c,0x00,0x00,0x00,0x17,0x00,0x01,0x03, //0x21,0x00,0x01,0x03,
+									 0x04,0x00,0x00,0x00,0x8c,0x5c,0x00,0x00,
+									 0x01,0x01,0x00,0x00,0x08,0x00,0x03,0x00,
+									 0x10,0x00,0x00,0x00};
+	
+	someip_wificond_send_nl80211_cmd(AF_NETLINK,sync_netlink.nlstate.client_pid, get_wiphy_payload2, 28);
 
 
-	for (int i = 0; i< 10; i++){
+	for (int i = 0; i< 3; i++){
 	ALOGD("WifiCondInstanceTest scan test %d\n", i+1);
 	sleep(2);
 	ALOGD("WifiCondInstanceTest send scan\n");
-	uint8_t scan_payload[68] = {0x44,0x00,0x00,0x00,0x16,0x00,0x05,0x00,
+	uint8_t scan_payload[68] = {0x44,0x00,0x00,0x00,0x17,0x00,0x05,0x00,
 								0x03,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
 								0x21,0x00,0x00,0x00,0x08,0x00,0x03,0x00,
 								0x03,0x00,0x00,0x00,0x0c,0x00,0x2c,0x00,
@@ -688,7 +712,7 @@ static void *WifiCondInstanceTest(void *arg)
 	someip_wificond_send_nl80211_cmd(AF_NETLINK,sync_netlink.nlstate.client_pid, scan_payload, 52);
 	sleep(2);
 	ALOGD("WifiCondInstanceTest get scan\n");
-	uint8_t get_scan_result[28] = { 0x1c,0x00,0x00,0x00,0x16,0x00,0x01,0x03,
+	uint8_t get_scan_result[28] = { 0x1c,0x00,0x00,0x00,0x17,0x00,0x01,0x03,
 									0x04,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
 									0x20,0x00,0x00,0x00,0x08,0x00,0x03,0x00,
 									0x03,0x00,0x00,0x00};
