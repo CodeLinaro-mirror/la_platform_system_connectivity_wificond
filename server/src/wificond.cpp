@@ -43,6 +43,7 @@
 #include <linux/types.h>
 #include <inttypes.h>
 #include <sys/stat.h>
+#include <rpc/util/properties.h>
 
 //#define SOMEIP_ENUMRATION
 
@@ -50,6 +51,7 @@
 #define WIFICOND_ASYNC_SOCK_PORT     648
 //#define TX_THREAD
 #define RX_THREAD
+#define APP_NAME "wificond"
 
 
 struct nl80211_state {
@@ -371,7 +373,7 @@ static pthread_t msgRxpid = NULL;
 #define MAX_MSG_DATA_LEN                         (3000)
 #define MSG_TYPE_SOMEIP                          (1)
 
-struct msg_t{
+struct message_t{
     long type;
     nl_handle_t *nl_handle;
     uint16_t data_size;
@@ -383,13 +385,13 @@ static void *txWorkerThread(void *arg)
 {
     int msq_id = *(int*)arg;
     while (wificond_running){
-        msg_t msg;
+        message_t msg;
         int err;
         nl_handle_t *nl_handle;
         uint8_t *data = NULL;
         size_t length = 0;
 
-        err = msgrcv(msq_id, &msg, sizeof(msg_t)-sizeof(long), MSG_TYPE_SOMEIP, 0);
+        err = msgrcv(msq_id, &msg, sizeof(message_t)-sizeof(long), MSG_TYPE_SOMEIP, 0);
         if(err == -1){
             usleep(2000);
             continue;
@@ -412,7 +414,7 @@ static void *txWorkerThread(void *arg)
 
 static void sendMsgtoTxThread(nl_handle_t *nl_handle, uint8_t *payload, int32_t payloadLength)
 {
-    msg_t msg = {0};
+    message_t msg = {0};
     int err;
     msg.type = MSG_TYPE_SOMEIP;
     msg.nl_handle = nl_handle;
@@ -420,7 +422,7 @@ static void sendMsgtoTxThread(nl_handle_t *nl_handle, uint8_t *payload, int32_t 
     msg.data_size = payloadLength;
 	//printf("sendMsgtoTxThread\n");
 	//hexdump(&msg, sizeof(msg));
-    err = msgsnd(msgTxQid, &msg, sizeof(msg_t)-sizeof(long), 0);
+    err = msgsnd(msgTxQid, &msg, sizeof(message_t)-sizeof(long), 0);
 }
 
 static int createTxThread(void)
@@ -451,13 +453,13 @@ static void *rxWorkerThread(void *arg)
 {
     int msq_id = *(int*)arg;
     while (wificond_running){
-        msg_t msg;
+        message_t msg;
         int err;
         nl_handle_t *nl_handle;
         uint8_t *data = NULL;
         size_t length = 0;
 
-        err = msgrcv(msq_id, &msg, sizeof(msg_t)-sizeof(long), MSG_TYPE_SOMEIP, 0);
+        err = msgrcv(msq_id, &msg, sizeof(message_t)-sizeof(long), MSG_TYPE_SOMEIP, 0);
         if(err == -1){
             usleep(2000);
             continue;
@@ -487,7 +489,7 @@ static void *rxWorkerThread(void *arg)
 
 static void sendMsgtoRxThread(nl_handle_t *nl_handle, uint8_t *payload, int32_t payloadLength)
 {
-    msg_t msg = {0};
+    message_t msg = {0};
     int err;
     msg.type = MSG_TYPE_SOMEIP;
     msg.nl_handle = nl_handle;
@@ -498,7 +500,7 @@ static void sendMsgtoRxThread(nl_handle_t *nl_handle, uint8_t *payload, int32_t 
     memcpy(msg.data, payload, payloadLength);
     msg.data_size = payloadLength;
 
-    err = msgsnd(msgRxQid, &msg, sizeof(msg_t)-sizeof(long), 0);
+    err = msgsnd(msgRxQid, &msg, sizeof(message_t)-sizeof(long), 0);
 }
 
 static int createRxThread(void)
@@ -768,6 +770,10 @@ void WifiCondInstanceDeinit()
 
 int main(int /*argc*/, char** argv) {
     signal(SIGPIPE, SIG_IGN);
+
+    property_init();
+    InitLogExt(APP_NAME, 10);
+
 	ALOGI("WifiCond is booting up...");
 
     /* Wifi Hal interface class instance init */
@@ -787,6 +793,10 @@ fail:
     WifiCondSomeIPServerDeinit();
 
     WifiCondInstanceDeinit();
+
+	DeinitLog();
+	property_exit();
+
     return 0;
 }
 
