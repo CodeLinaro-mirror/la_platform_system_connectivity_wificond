@@ -9,7 +9,7 @@
 
 #include "wificond_event_callback.h"
 #include "wificond_someip_server.h"
-#include "wificond.h" 
+#include "wificond.h"
 
 #include <pthread.h>
 #include <sys/types.h>
@@ -287,13 +287,13 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 		}
 		nlmsg_type =  payload[4] | (payload[5] << 8);
 		nlmsg_flags = payload[6] | (payload[7] << 8);
-		nl_handle->nlstate.nl80211_ack_need = nlmsg_flags & NLM_F_ACK;	 
+		nl_handle->nlstate.nl80211_ack_need = nlmsg_flags & NLM_F_ACK;
 		nlmsg_seq =   payload[8] | (payload[9] << 8) | (payload[10] << 16) | (payload[11] << 24);
 		nlmsg_pid =   payload[12] | (payload[13] << 8) | (payload[14] << 16) | (payload[15] << 24);
 
 		nl_handle->nlstate.nl80211_seq = nlmsg_seq;
 		ALOGD("nlmsg_type 0x%x, nlmsg_flags 0x%x, nlmsg_seq 0x%x, nlmsg_pid 0x%x", nlmsg_type, nlmsg_flags, nlmsg_seq, nlmsg_pid);
-			
+
 		genlmsg_put(msg, nlmsg_pid, nlmsg_seq, nlmsg_type, 0,
 			nlmsg_flags, payload[NLMSG_HDRLEN], payload[NLMSG_HDRLEN + 1]);
 		nlmsg_append(msg, payload + NLMSG_HDRLEN + GENL_HDRLEN, payloadLength - NLMSG_HDRLEN- GENL_HDRLEN, 0);
@@ -303,14 +303,14 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 		attr_ifname = nla_find(genlmsg_attrdata(msg_hdr, 0),
 			  genlmsg_attrlen(msg_hdr, 0), NL80211_ATTR_IFNAME);
 		attr_ifindex = nla_find(genlmsg_attrdata(msg_hdr, 0),
-			  genlmsg_attrlen(msg_hdr, 0), NL80211_ATTR_IFINDEX);			  
+			  genlmsg_attrlen(msg_hdr, 0), NL80211_ATTR_IFINDEX);
 		if (attr_ifname && attr_ifindex){
 			nla_strlcpy(ifname, attr_ifname, IFNAMSIZ);
-			ALOGV("ifname %s\n", ifname);	
+			ALOGV("ifname %s\n", ifname);
 			local_idx = if_nametoindex(ifname);
-			ALOGV("local idx is %d\n", local_idx);	
+			ALOGV("local idx is %d\n", local_idx);
 			nlattr_ifindex = nla_get_u32(attr_ifindex);
-			ALOGV("remote idx is %d\n", nlattr_ifindex);	
+			ALOGV("remote idx is %d\n", nlattr_ifindex);
 			if (nlattr_ifindex != local_idx)
 			{
 				ALOGD("replace by local idx %d, ifname %s\n", local_idx, ifname);
@@ -321,11 +321,11 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 				p_attr_ifindex[7] = (local_idx & 0xff000000) >> 24;
 			}
 		}else if (!attr_ifname && attr_ifindex && (msg_hdr->cmd == NL80211_CMD_GET_WIPHY)){
-			ALOGV("no attr_ifname\n");	
+			ALOGV("no attr_ifname\n");
 			local_idx = if_nametoindex("wlan0");
-			ALOGV("local idx is %d\n", local_idx);	
+			ALOGV("local idx is %d\n", local_idx);
 			nlattr_ifindex = nla_get_u32(attr_ifindex);
-			ALOGV("remote idx is %d\n", nlattr_ifindex);	
+			ALOGV("remote idx is %d\n", nlattr_ifindex);
 			if (nlattr_ifindex != local_idx)
 			{
 				ALOGD("replace by local idx %d, ifname %s\n", local_idx, "wlan0");
@@ -339,21 +339,20 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 		}
 		ALOGD("SendMsgUsingNL80211 client_pid 0x%x, len %d", nl_handle->nlstate.client_pid, nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
 		DumpBuff(DEBUG_VERBOS,(uint8_t*)nlmsg_hdr(msg), nlmsg_datalen(nlmsg_hdr(msg)) + NLMSG_HDRLEN);
-	
-	
+
 		err = nl_send_auto_complete(nl_handle->nlstate.nl_sock, msg);
 		if (err < 0){
 			goto out;
 		}
-	
+
 		err = 1;
-	
+
 		nl_cb_err(cb, NL_CB_CUSTOM, error_handler, &err);
 		nl_cb_set(cb, NL_CB_FINISH, NL_CB_CUSTOM, finish_handler, &err);
 		nl_cb_set(cb, NL_CB_ACK, NL_CB_CUSTOM, ack_handler, &err);
 		nl_cb_set(cb, NL_CB_SEQ_CHECK, NL_CB_CUSTOM,no_seq_check, NULL);
 		nl_cb_set(cb, NL_CB_VALID, NL_CB_CUSTOM, parse_response_handler,NULL);
-	
+
 		while (err > 0){
 			nl_recvmsgs(nl_handle->nlstate.nl_sock, cb);
 		}
@@ -367,8 +366,8 @@ static int SendMsgUsingNL80211(nl_handle_t *nl_handle, uint8_t *payload, uint32_
 
 static int msgTxQid = 0;
 static int msgRxQid = 0;
-static pthread_t msgTxpid = NULL;
-static pthread_t msgRxpid = NULL;
+static pthread_t msgTxpid = 0;
+static pthread_t msgRxpid = 0;
 
 #define MAX_MSG_DATA_LEN                         (3000)
 #define MSG_TYPE_SOMEIP                          (1)
@@ -526,9 +525,9 @@ static int createRxThread(void)
 
 #endif
 
-static pthread_t eventThread = NULL;
+static pthread_t eventThread = 0;
 static bool eventThreadcreated = false;
-static pthread_t testThread = NULL;
+static pthread_t testThread = 0;
 
 static void *Nl80211EventLoop(void *arg)
 {
@@ -579,7 +578,6 @@ int someip_wificond_create_socket(int32_t nlFamily, int32_t clientNlPid, const c
 			}
 		}
 	}
-	
 	return -1;
 }
 
@@ -593,7 +591,7 @@ void someip_wificond_close_socket(int32_t nlFamily, int32_t interceptorNlPid)
 
 void someip_wificond_subscribe_group(int32_t nlFamily, int32_t interceptorNlPid, int32_t nlGroup)
 {
-	ALOGD("someip_wificond_subscribe_group nlFamily %d, interceptorNlPid 0x%x, nlGroup %d", 
+	ALOGD("someip_wificond_subscribe_group nlFamily %d, interceptorNlPid 0x%x, nlGroup %d",
 		     nlFamily, interceptorNlPid, nlGroup);
 	static int i = 0;
 	if ((nlFamily == AF_NETLINK) && (interceptorNlPid == sync_netlink.nlstate.client_pid)) {
@@ -632,7 +630,7 @@ int someip_wificond_send_nl80211_cmd(int32_t nlFamily, int32_t interceptorNlPid,
 	}else if((nlFamily == AF_NETLINK) && (interceptorNlPid == async_netlink.nlstate.client_pid)) {
 #ifdef TX_THREAD
 		sendMsgtoTxThread(&async_netlink, payload, payloadLength);
-#else	
+#else
 		SendMsgUsingNL80211(&async_netlink, payload, payloadLength);
 #endif
 	}
@@ -643,15 +641,15 @@ static void someip_nl_get_multicast_id(void)
 {
 	/* payload from linux*/
 	/*uint8_t multicast_payload[32] = {0x20,0x00,0x00,0x00,0x10,0x00,0x00,0x00,
-									 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,	
+									 0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
 								     0x03,0x00,0x00,0x00,0x0c,0x00,0x02,0x00,
-								 	 0x6e,0x6c,0x38,0x30,0x32,0x31,0x31,0x00};*/	
+								 	 0x6e,0x6c,0x38,0x30,0x32,0x31,0x31,0x00};*/
 	/* payload from android*/
 	uint8_t multicast_payload[32] = {0x20,0x00,0x00,0x00,0x10,0x00,0x01,0x00,
 									0x01,0x00,0x00,0x00,0xcf,0x53,0x00,0x00,
 									0x03,0x01,0x00,0x00,0x0c,0x00,0x02,0x00,
 									0x6e,0x6c,0x38,0x30,0x32,0x31,0x31,0x00};
-						 
+
 	someip_wificond_send_nl80211_cmd(AF_NETLINK,sync_netlink.nlstate.client_pid, multicast_payload, 32);
 }
 
@@ -693,7 +691,7 @@ static void *WifiCondInstanceTest(void *arg)
 									 0x04,0x00,0x00,0x00,0x8c,0x5c,0x00,0x00,
 									 0x01,0x01,0x00,0x00,0x08,0x00,0x03,0x00,
 									 0x10,0x00,0x00,0x00};
-	
+
 	someip_wificond_send_nl80211_cmd(AF_NETLINK,sync_netlink.nlstate.client_pid, get_wiphy_payload2, 28);
 
 
@@ -751,11 +749,11 @@ static void WifiCondInstanceInit()
 void WifiCondInstanceDeinit()
 {
 #ifdef SOMEIP_ENUMRATION
-		someip_wificond_close_socket(AF_NETLINK, sync_netlink.nlstate.client_pid);
-		someip_wificond_close_socket(AF_NETLINK, async_netlink.nlstate.client_pid);
-		someip_wificond_unsubscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 6);
-		someip_wificond_unsubscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 5);
-		someip_wificond_unsubscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 7);
+	someip_wificond_close_socket(AF_NETLINK, sync_netlink.nlstate.client_pid);
+	someip_wificond_close_socket(AF_NETLINK, async_netlink.nlstate.client_pid);
+	someip_wificond_unsubscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 6);
+	someip_wificond_unsubscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 5);
+	someip_wificond_unsubscribe_group(AF_NETLINK, async_netlink.nlstate.client_pid, 7);
 #endif
 	wificond_running = false;
 	if (msgTxpid)
@@ -766,6 +764,15 @@ void WifiCondInstanceDeinit()
 		pthread_join(eventThread, NULL);
 }
 
+void on_exit(int signal)
+{
+    WifiCondSomeIPServerStop();
+    WifiCondSomeIPServerDeinit();
+    WifiCondInstanceDeinit();
+    DeinitLog();
+    property_exit();
+    exit(0);
+}
 
 
 int main(int /*argc*/, char** argv) {
@@ -773,8 +780,9 @@ int main(int /*argc*/, char** argv) {
 
     property_init();
     InitLogExt(APP_NAME, 10);
+    signal(SIGINT, on_exit);
 
-	ALOGI("WifiCond is booting up...");
+    ALOGI("WifiCond is booting up...");
 
     /* Wifi Hal interface class instance init */
     WifiCondInstanceInit();
@@ -784,8 +792,8 @@ int main(int /*argc*/, char** argv) {
 
     /* Start SomeIP Main Loop */
     WifiCondSomeIPServerStart();
-	
-	ALOGI("WifiCond is terminating...");
+
+    ALOGI("WifiCond is terminating...");
 
     WifiCondSomeIPServerStop();
 
@@ -794,8 +802,8 @@ fail:
 
     WifiCondInstanceDeinit();
 
-	DeinitLog();
-	property_exit();
+    DeinitLog();
+    property_exit();
 
     return 0;
 }

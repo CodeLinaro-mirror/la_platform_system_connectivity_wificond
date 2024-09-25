@@ -6,6 +6,13 @@
 #ifndef WIFICOND_MESSAGE_HANDLER_H
 #define WIFICOND_MESSAGE_HANDLER_H
 
-void WifiCondProcessSomeIPRequestMessage(uint16_t methodId, uint8_t *data, size_t length);
+#include <rpc/util/someip_util.h>
+
+using qti::hal::rpc::SomeipMessage;
+
+void WifiCondProcessSomeIPRequestMessage(const std::shared_ptr<SomeipMessage> &msg);
+
+bool WifiCondSomeIPSendMessage(std::shared_ptr<SomeipMessage> message);
+
 
 #endif /* WIFICOND_MESSAGE_HANDLER_H */

@@ -3,10 +3,8 @@
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
-#include <util/log_cmn.h>
+#include <rpc/util/log_common.h>
 
-#include <util/common_util.h>
-#include <util/someip_api.h>
 #include <interceptor_msg.h>
 #include <interceptor_msg_common.h>
 #include <netlink_msg_info.h>
@@ -14,7 +12,7 @@
 #include "wificond_event_callback.h"
 #include "interceptor_service_someip_def.h"
 
-uint16_t wifiCondEventArray[INTERCEPTOR_EVENT_COUNT] = {
+std::vector<uint16_t> WifiCondEvent{
     INTERCEPTOR_ON_RECEIVE_RESPONSE_IND,
 	INTERCEPTOR_ON_RECEIVE_SUBCRIBLE_IND,
 };
@@ -22,7 +20,7 @@ uint16_t wifiCondEventArray[INTERCEPTOR_EVENT_COUNT] = {
 
 static ndk::ScopedAStatus WifiCondSendEvent(uint16_t eventId, std::vector<uint8_t>& data)
 {
-    if (!someip_send_event(eventId, data.data(), data.size())) {
+    if (!WifiCondSomeIPSendEvent(eventId, data)) {
 	    ALOGE("WifiCond Failed to send event ID: %d", eventId);
 	return ndk::ScopedAStatus::fail(ndk::WifiStatusCode::ERROR_BUSY);
     }

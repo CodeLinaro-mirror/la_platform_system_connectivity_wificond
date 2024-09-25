@@ -2,10 +2,9 @@
  * Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
-#include <util/log_cmn.h>
+#include <rpc/util/log_common.h>
 
-#include <util/common_util.h>
-#include <util/someip_api.h>
+#include <rpc/util/common_util.h>
 #include <interceptor_msg.h>
 #include <interceptor_msg_common.h>
 #include <netlink_msg_info.h>
@@ -178,12 +177,14 @@ static void WifiCondDumpData(const char* description, uint16_t id, uint8_t *data
 }
 #endif
 
-void WifiCondProcessSomeIPRequestMessage(uint16_t methodId, uint8_t *data, size_t length)
+void WifiCondProcessSomeIPRequestMessage(const std::shared_ptr<SomeipMessage> &msg)
 {
-    ALOGD("Recv Someip Request message : method_id: 0x%x", methodId);
+    uint16_t methodId = msg->getMethodId();
+
+    ALOGD("Recv Someip Request message with method_id 0x%04X", methodId);
 
 #ifdef ENABLE_DATA_DUMP
-    WifiCondDumpData("SomeIP Request", methodId, data, length);
+    WifiCondDumpData("SomeIP Request", methodId, msg->getData(), msg->getLength());
 #endif
 
     MessageHandler handler = WifiCondGetMessageHandler(methodId);
@@ -192,8 +193,8 @@ void WifiCondProcessSomeIPRequestMessage(uint16_t methodId, uint8_t *data, size_
 	return;
     }
 
-    std::vector<uint8_t> response;
-    bool ret = handler(data, length, response);
+    std::vector<uint8_t> response_data;
+    bool ret = handler(msg->getData(), msg->getLength(), response_data);
     if (!ret) {
 		if (methodId == INTERCEPTOR_SEND_NLMSG_REQ)
 		{
@@ -208,9 +209,11 @@ void WifiCondProcessSomeIPRequestMessage(uint16_t methodId, uint8_t *data, size_
     }
 
 #ifdef ENABLE_DATA_DUMP
-    WifiCondDumpData("SomeIP Response", methodId, response.data(), response.size());
+    WifiCondDumpData("SomeIP Response", methodId, response_data.data(), response_data.size());
 #endif  
-    ret = someip_send_response(methodId, response.data(), response.size());
+
+    std::shared_ptr<SomeipMessage> response = std::make_shared<SomeipMessage>(msg->createResponse(response_data));
+    ret = WifiCondSomeIPSendMessage(response);
     if (!ret)
         ALOGE("Send SomeIP Response fail.");
 }

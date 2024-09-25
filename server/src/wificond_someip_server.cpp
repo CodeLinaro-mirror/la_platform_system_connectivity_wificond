@@ -3,74 +3,69 @@
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
-#include <iostream>
-#include <thread>
-#include <util/log_cmn.h>
-
-#include <util/someip_api.h>
-#include <util/someip_common_def.h>
+#include <rpc/util/log_common.h>
+#include <rpc/util/someip_server.h>
 
 #include "wificond_someip_server.h"
 #include "wificond_message_handler.h"
 #include "wificond_event_callback.h"
 #include "interceptor_service_someip_def.h"
 
-static char WIFICOND_SERVICE_NAME[] = INTERCEPTOR_SERVICE_APP_NAME;
+using qti::hal::rpc::SomeipContext;
+using qti::hal::rpc::SomeipCallback;
+using qti::hal::rpc::SomeipServer;
 
-static void WifiCondInitSomeIPRegisterInfo(SomeipRegisterInfo* info)
-{
-    info->context.app_name = WIFICOND_SERVICE_NAME;
-    info->context.service_id = WIFI_COND_SERVICE_ID;
-    info->context.service_instance_id = INTERCEPTOR_INSTANCE_ID;
-
-    info->context.eventgroup_id = INTERCEPTOR_EVENTGROUP_ID;
-    info->context.event_id_number = INTERCEPTOR_EVENT_COUNT;
-    info->context.event_id = wifiCondEventArray;
-
-    info->dataCallback = &WifiCondProcessSomeIPRequestMessage; 
-}
+std::shared_ptr<SomeipServer> wificond_someip_server;
 
 bool WifiCondSomeIPServerInit()
 {
-    SomeipRegisterInfo registerInfo;
-    WifiCondInitSomeIPRegisterInfo(&registerInfo);
+    ALOGI("WifiCond someip service main loop init...");
+    SomeipCallback cb(nullptr,
+                      WifiCondProcessSomeIPRequestMessage);
+    wificond_someip_server->setup(cb);
 	
-    ALOGI("WifiCond someip service init...");
+    SomeipContext context(WIFI_COND_SERVICE_ID, INTERCEPTOR_INSTANCE_ID,
+        INTERCEPTOR_EVENTGROUP_ID, WifiCondEvent);
+    wificond_someip_server = std::make_shared<SomeipServer>(INTERCEPTOR_SERVICE_APP_NAME, context);
+    if (!wificond_someip_server)
+        return false;
+	return true;
 
-    uint8_t retryCount = 0;
-    while (true) {
-        retryCount++;
-	if (someip_init(&registerInfo)) {
-			ALOGI("WifiCond someip service app init successful");
-            break;
-        }
-
-        if (retryCount > 20) {
-			ALOGE("WifiCond Someip service init fail");
-            return -1;
-        }
-
-        usleep(1000);
-    }
-
-    return true;
 }
 
 void WifiCondSomeIPServerDeinit()
 {
-	ALOGI("WifiCond someip service deinit...");
 
-    someip_deinit();
 }
 
 bool WifiCondSomeIPServerStart()
 {
-	ALOGI("WifiCond someip service main loop start...");
-    return someip_open();
+    if (!wificond_someip_server)
+        return false;
+    ALOGI("WifiCond someip service main loop start...");
+	return wificond_someip_server->start();
+
 }
 
 void WifiCondSomeIPServerStop()
 {
-	ALOGI("WiFicond someip service main loop stop...");
-    someip_deinit();
+	ALOGI("WifiCond someip service main loop stop...");
+    if (wificond_someip_server)
+        wificond_someip_server->stop();
+    wificond_someip_server = nullptr;
 }
+
+bool WifiCondSomeIPSendEvent(uint16_t message_type, std::vector<uint8_t> &data)
+{
+    if (!wificond_someip_server)
+        return false;
+    return wificond_someip_server->sendEvent(message_type, data);
+}
+
+bool WifiCondSomeIPSendMessage(std::shared_ptr<SomeipMessage> message)
+{
+    if (!wificond_someip_server)
+        return false;
+    return wificond_someip_server->sendMessage(message);
+}
+

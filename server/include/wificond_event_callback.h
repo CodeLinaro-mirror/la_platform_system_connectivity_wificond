@@ -9,9 +9,6 @@
 
 #include <aidl/android/hardware/net/nlinterceptor/IInterceptor.h>
 
-#define INTERCEPTOR_EVENT_COUNT    2
-extern uint16_t wifiCondEventArray[INTERCEPTOR_EVENT_COUNT];
-
 namespace aidl {
 namespace android {
 namespace hardware {
@@ -30,6 +27,10 @@ public:
 }  // namespace hardware
 }  // namespace android
 }  // namespace aidl
+
+extern std::vector<uint16_t> WifiCondEvent;
+
+bool WifiCondSomeIPSendEvent(uint16_t message_type, std::vector<uint8_t> &data);
 
 bool ReportNl80211EventInd(uint32_t NlFamily, uint32_t pid, uint8_t* data, size_t length);
 bool ReportNl80211SubscribeInd(uint32_t NlFamily, uint32_t pid, uint8_t* data, size_t length);
