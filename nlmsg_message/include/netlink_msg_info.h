@@ -2,9 +2,10 @@
  * Copyright (c) 2024 Qualcomm Innovation Center, Inc. All rights reserved.
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
- 
+
 #pragma once
 
+#include <stdint.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <utility>
@@ -15,8 +16,8 @@ using std::vector;
 typedef struct
 {
     int32_t nlFamily;
-	int32_t pid;
-	vector<uint8_t> nlmsg;
+    int32_t pid;
+    vector<uint8_t> nlmsg;
 } NlmsgInfo;
 
 bool SerializeNlmsgInfo(const NlmsgInfo& msg, vector<uint8_t>& payload);
