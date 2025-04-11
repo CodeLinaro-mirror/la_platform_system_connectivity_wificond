@@ -11,7 +11,7 @@ Group=root
 Type=simple
 ExecStart=/usr/bin/wificond-someip-service
 ExecStop=/bin/kill -INT $MAINPID
-Restart=on-failure
+Restart=on-abort
 
 [Install]
 WantedBy=multi-user.target

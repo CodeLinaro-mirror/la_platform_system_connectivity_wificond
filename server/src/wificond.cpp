@@ -3,7 +3,6 @@
  * SPDX-License-Identifier: BSD-3-Clause-Clear
  */
 
-#include <util/log_cmn.h>
 #include <signal.h>
 #include <cassert>
 
@@ -44,6 +43,7 @@
 #include <inttypes.h>
 #include <sys/stat.h>
 #include <rpc/util/properties.h>
+#include <rpc/util/log_common.h>
 
 //#define SOMEIP_ENUMRATION
 

@@ -29,7 +29,7 @@ endif
 CPPFLAGS += -I$(SOMEIP_SERVER_INC_DIR)  -I$(SOMEIP_SERVER_DEF_INC_DIR) -I$(WIFI_SERVICE_INC_AIDL_DIR)
 LDFLAGS += -lstdc++
 LDFLAGS += -lqti_someip_util -lqti_rpc_common_util
-LDFLAGS += -lqti-wifi-nlmsgInfo-message -lqti-net-nlinterceptor-message
+LDFLAGS += -lqti-wifi-nlmsgInfo-message -lqti-net-nlinterceptor-message -lqti_log_util
 LDFLAGS += -lnl-3 -lnl-genl-3 -lpthread
 #CPPFLAGS += -Wall -Werror
 
