@@ -132,8 +132,6 @@ ClientInterfaceImpl::ClientInterfaceImpl(
           on_frame_tx_status_event_handler_ = [](bool was_acked) {};
         }
       });
-    netlink_utils_->SubscribeChannelSwitchEvent(interface_index_,
-	std::bind(&ClientInterfaceImpl::OnChannelSwitchEvent, this, _1));
 
   netlink_utils_->SubscribeChannelSwitchEvent(interface_index_,
       std::bind(&ClientInterfaceImpl::OnChannelSwitchEvent, this, _1));
