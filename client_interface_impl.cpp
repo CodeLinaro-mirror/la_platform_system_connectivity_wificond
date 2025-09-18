@@ -91,10 +91,6 @@ void MlmeEventHandlerImpl::OnDisconnect(unique_ptr<MlmeDisconnectEvent> event) {
   client_interface_->bssid_.fill(0);
 }
 
-void MlmeEventHandlerImpl::OnChSwitchNotify() {
-  client_interface_->RefreshAssociateFreq();
-}
-
 void MlmeEventHandlerImpl::OnDisassociate(unique_ptr<MlmeDisassociateEvent> event) {
   client_interface_->is_associated_ = false;
   client_interface_->bssid_.fill(0);
@@ -136,8 +132,6 @@ ClientInterfaceImpl::ClientInterfaceImpl(
           on_frame_tx_status_event_handler_ = [](bool was_acked) {};
         }
       });
-    netlink_utils_->SubscribeChannelSwitchEvent(interface_index_,
-	std::bind(&ClientInterfaceImpl::OnChannelSwitchEvent, this, _1));
 
   netlink_utils_->SubscribeChannelSwitchEvent(interface_index_,
       std::bind(&ClientInterfaceImpl::OnChannelSwitchEvent, this, _1));
