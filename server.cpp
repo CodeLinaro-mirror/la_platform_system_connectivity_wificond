@@ -25,7 +25,6 @@
 #include <android-base/strings.h>
 #include <binder/IPCThreadState.h>
 #include <binder/PermissionCache.h>
-#include <net/if.h>
 
 #include "wificond/logging_utils.h"
 #include "wificond/net/netlink_utils.h"
@@ -58,15 +57,13 @@ namespace wificond {
 namespace {
 
 constexpr const char* kPermissionDump = "android.permission.DUMP";
-constexpr const char* kBaseIfName = "wlan0";
 
 }  // namespace
 
 Server::Server(unique_ptr<InterfaceTool> if_tool,
                NetlinkUtils* netlink_utils,
                ScanUtils* scan_utils)
-    : base_ifname_(kBaseIfName),
-      if_tool_(std::move(if_tool)),
+    : if_tool_(std::move(if_tool)),
       netlink_utils_(netlink_utils),
       scan_utils_(scan_utils) {
 }

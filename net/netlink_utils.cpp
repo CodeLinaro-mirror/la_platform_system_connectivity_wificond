@@ -109,7 +109,6 @@ WiphyFeatures::WiphyFeatures(uint32_t feature_flags,
   supports_high_accuracy_oneshot_scan =
       IsExtFeatureFlagSet(ext_feature_flags_bytes,
                           NL80211_EXT_FEATURE_HIGH_ACCURACY_SCAN);
-
   // TODO (b/112029045) check if sending frame at specified MCS is supported
   supports_tx_mgmt_frame_mcs = false;
   supports_ext_sched_scan_relative_rssi =
@@ -129,8 +128,8 @@ NetlinkUtils::NetlinkUtils(NetlinkManager* netlink_manager)
 
 NetlinkUtils::~NetlinkUtils() {}
 
-bool NetlinkUtils::GetWiphyIndices(std::vector<uint32_t>* wiphy_index_list,
-                                   const std::string& iface_name) {
+bool NetlinkUtils::GetWiphyIndex(uint32_t* out_wiphy_index,
+                                 const std::string& iface_name) {
   NL80211Packet get_wiphy(
       netlink_manager_->GetFamilyId(),
       NL80211_CMD_GET_WIPHY,
@@ -182,26 +181,11 @@ bool NetlinkUtils::GetWiphyIndices(std::vector<uint32_t>* wiphy_index_list,
                  << static_cast<int>(packet->GetCommand());
       return false;
     }
-    uint32_t wiphy_index;
-    if (!packet->GetAttributeValue(NL80211_ATTR_WIPHY, &wiphy_index)) {
+    if (!packet->GetAttributeValue(NL80211_ATTR_WIPHY, out_wiphy_index)) {
       LOG(ERROR) << "Failed to get wiphy index from reply message";
       return false;
     }
-    wiphy_index_list->push_back(wiphy_index);
   }
-  return true;
-}
-
-bool NetlinkUtils::GetWiphyIndex(uint32_t* out_wiphy_index,
-                                 const std::string& iface_name) {
-  std::vector<uint32_t> wiphy_index_list;
-
-  if (!GetWiphyIndices(&wiphy_index_list, iface_name)) {
-    LOG(ERROR) << "Failed to get wiphy indices";
-    return false;
-  }
-
-  *out_wiphy_index = wiphy_index_list.back();
   return true;
 }
 
@@ -804,9 +788,6 @@ bool NetlinkUtils::GetStationInfo(uint32_t interface_index,
       // Return invalid tx rate to avoid breaking the get station cmd
       tx_bitrate = 0;
     }
-  } else {
-      LOG(ERROR) << "Failed to get NL80211_STA_INFO_TX_BITRATE";
-      return false;
   }
   NL80211NestedAttr rx_bitrate_attr(0);
   uint32_t rx_bitrate = 0;

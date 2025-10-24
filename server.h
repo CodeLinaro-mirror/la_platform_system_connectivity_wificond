@@ -139,7 +139,6 @@ class Server : public android::net::wifi::nl80211::BnWificond {
   void EraseBandWiphyIndexMap(int wiphy_index);
   bool hasNoIfaceForWiphyIndex(int wiphy_index);
 
-  const std::string base_ifname_;
   const std::unique_ptr<wifi_system::InterfaceTool> if_tool_;
   NetlinkUtils* const netlink_utils_;
   ScanUtils* const scan_utils_;

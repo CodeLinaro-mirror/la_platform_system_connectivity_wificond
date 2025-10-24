@@ -193,7 +193,6 @@ struct StationInfo {
 class MlmeEventHandler;
 class NetlinkManager;
 class NL80211Packet;
-class NL80211NestedAttr;
 
 // Provides NL80211 helper functions.
 class NetlinkUtils {
@@ -213,12 +212,6 @@ class NetlinkUtils {
   virtual bool GetWiphyIndex(uint32_t* out_wiphy_index);
   virtual bool GetWiphyIndex(uint32_t* out_wiphy_index,
                              const std::string& iface_name);
-
-  // Get a list of wiphy indices for all registered wiphys from kernel.
-  // |*wiphy_index_list| returns the list of indices
-  // Returns true on success
-  virtual bool GetWiphyIndices(std::vector<uint32_t>* wiphy_index_list,
-                               const std::string& iface_name);
 
   // Get wifi interfaces info from kernel.
   // |wiphy_index| is the wiphy index we get using GetWiphyIndex().
