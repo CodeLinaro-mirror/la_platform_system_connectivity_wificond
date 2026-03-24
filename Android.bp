@@ -73,7 +73,6 @@ cc_defaults {
         "libminijail",
         "libssl",
         "libutils",
-        "libwifi-system-iface",
         "libvndksupport",
         "libprocessgroup",
     ],
@@ -83,6 +82,7 @@ cc_defaults {
         "android.system.wifi.keystore@1.0",
         "libwificond", // Wificond daemon
         "libwifikeystorehal", // Wifi Keystore HAL service
+        "libwifi-system-iface",
     ],
 }
 
@@ -91,23 +91,25 @@ cc_defaults {
 //
 cc_binary {
     name: "wificond",
+    system_ext_specific: true,
     defaults: [
         "wificond_default_libs",
     ],
-    init_rc: select((
-        release_flag("RELEASE_DISABLE_WIFICOND"),
-        soong_config_variable("wifi", "board_wlan_device"),
-    ), {
-        (false, default): ["wificond.rc"], // Case 1: RELEASE_DISABLE_WIFICOND is false
-        // TODO(b/482063300): Disable wificond on desktop.
-        (true, "desktop"): ["wificond.rc"], // Case 2a: RELEASE_DISABLE_WIFICOND is true AND device is "desktop"
-        (true, default): [],                // Case 2b: RELEASE_DISABLE_WIFICOND is true AND device is not "desktop"
-        (default, default): ["wificond.rc"],
-    }),
+    init_rc: ["wificond.rc"],
     srcs: [
         "main.cpp",
         "wifi_keystore_hal_connector.cpp",
     ],
+    required: ["wificond_compat_symlink_module"],
+}
+
+// Create symlink /system/bin/wificond -> /system/system_ext/bin/wificond
+// Old vendor libraries may require /system/bin/wificond to be present
+install_symlink {
+    name: "wificond_compat_symlink_module",
+    symlink_target: "/system/system_ext/bin/wificond",
+    // installed_location is relative to /system
+    installed_location: "bin/wificond",
 }
 
 //
