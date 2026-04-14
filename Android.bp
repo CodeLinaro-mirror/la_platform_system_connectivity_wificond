@@ -335,10 +335,10 @@ cc_fuzz {
         "fuzzers/wificond_service_fuzzer.cpp",
     ],
     fuzz_config: {
-        triage_assignee: "waghpawan@google.com",
+        triage_assignee: "gbiren@google.com",
         cc: [
-            "etancohen@google.com",
             "gbiren@google.com",
+            "maheshkkv@google.com",
         ],
     },
 }
