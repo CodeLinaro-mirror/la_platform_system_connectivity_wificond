@@ -19,6 +19,8 @@
 
 #include "event_loop.h"
 
+#include <atomic>
+
 #include <android-base/macros.h>
 #include <utils/Looper.h>
 
@@ -60,7 +62,7 @@ class LooperBackedEventLoop: public EventLoop {
 
  private:
   sp<android::Looper> looper_;
-  bool polling_is_active_;
+  std::atomic<bool> polling_is_active_;
 
   DISALLOW_COPY_AND_ASSIGN(LooperBackedEventLoop);
 };
