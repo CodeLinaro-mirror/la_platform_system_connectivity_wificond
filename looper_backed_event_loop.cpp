@@ -129,11 +129,8 @@ void LooperBackedEventLoop::PollForOne(int timeout_millis) {
 }
 
 void LooperBackedEventLoop::TriggerExit() {
-  // Avoid reposting the exit task if polling has already been disabled.
-  // Otherwise, the task may still be in the queue after the poll loop has exited.
-  if (polling_is_active_) {
-    PostTask([this](){ polling_is_active_ = false; });
-  }
+  polling_is_active_ = false;
+  looper_->wake();
 }
 
 }  // namespace wificond
